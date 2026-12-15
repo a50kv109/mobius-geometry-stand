@@ -1,0 +1,6 @@
+{
+  "name": "Mobius Geometry Stand",
+  "description": "An advanced interactive geometric laboratory and verification stand for Möbius strip topology, differential geometry, curvature analysis, and interactive exploration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

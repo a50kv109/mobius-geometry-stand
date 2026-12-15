@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --surface-stage: #070a10;
+    --surface-rail: #0d121b;
+    --surface-card: #121926;
+    --surface-inset: #0a0e16;
+    --border-hairline: #1e293b;
+    --border-strong: #2c3a50;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --accent-cobalt: #3b82f6;
+    --accent-cyan: #0ea5e9;
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--surface-stage);
+    color: var(--text-primary);
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision range scrubber styling */
+input[type="range"].stand-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: #1e293b;
+  outline: none;
+}
+
+input[type="range"].stand-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 16px;
+  border-radius: 3px;
+  background: #38bdf8;
+  border: 1px solid #e0f2fe;
+  cursor: pointer;
+}
+
+input[type="range"].stand-scrubber::-moz-range-thumb {
+  width: 12px;
+  height: 16px;
+  border-radius: 3px;
+  background: #38bdf8;
+  border: 1px solid #e0f2fe;
+  cursor: pointer;
+}
+
+/* Custom subtle scrollbars for split console panes */
+.console-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.console-scroll::-webkit-scrollbar-track {
+  background: #0a0e16;
+}
+
+.console-scroll::-webkit-scrollbar-thumb {
+  background: #273549;
+  border-radius: 3px;
+}
+
+.console-scroll::-webkit-scrollbar-thumb:hover {
+  background: #3b4f6b;
+}
