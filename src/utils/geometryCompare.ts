@@ -3,15 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { MobiusCanonicalState, MobiusParams } from '../types';
+import type { MobiusCanonicalState, MobiusParams, Point2D } from '../types';
+import type { TranslationDictionary } from '../locales/types';
 import { computeLocalMetrics, validateInputs } from '../math/mobius';
 
 export interface SliceSampleNode {
   param: number;
+  u: number;
+  v: number;
+  x: number;
+  y: number;
   z: number;
   K: number;
   absH: number;
   H: number;
+  jacobian: number;
   isRegular: boolean;
 }
 
@@ -25,6 +31,109 @@ export interface SliceProfileData {
   kMax: number;
   absHMin: number;
   absHMax: number;
+}
+
+/**
+ * Formats a finite number to fixed decimals for display while eliminating
+ * IEEE-754 negative zero ("-0", "-0.000", etc.) without altering underlying math values.
+ */
+export function formatFixedNoNegZero(value: number, decimals: number): string {
+  if (!Number.isFinite(value)) return String(value);
+  const formatted = value.toFixed(decimals);
+  if (/^-0(?:\.0+)?$/.test(formatted)) {
+    return formatted.slice(1);
+  }
+  return formatted;
+}
+
+export interface SectionChartLabels {
+  profileLabel: string;
+  zTitle: string;
+  kTitle: string;
+  hTitle: string;
+  axisLabel: string;
+}
+
+export function getSectionChartLabels(
+  mode: 'u' | 'v',
+  sections: TranslationDictionary['console']['sections']
+): SectionChartLabels {
+  if (mode === 'u') {
+    return {
+      profileLabel: sections.fixedUProfile,
+      zTitle: sections.sliceZLabelU,
+      kTitle: sections.sliceKLabelU,
+      hTitle: sections.sliceHLabelU,
+      axisLabel: sections.axisV,
+    };
+  }
+  return {
+    profileLabel: sections.fixedVProfile,
+    zTitle: sections.sliceZLabelV,
+    kTitle: sections.sliceKLabelV,
+    hTitle: sections.sliceHLabelV,
+    axisLabel: sections.axisU,
+  };
+}
+
+export function mapSliceParamToPoint2D(
+  mode: 'u' | 'v',
+  fixedValue: number,
+  param: number
+): Point2D {
+  const clampU = (u: number) => Math.max(0, Math.min(2 * Math.PI, u));
+  const clampV = (v: number) => Math.max(-1, Math.min(1, v));
+  if (mode === 'u') {
+    return { u: clampU(fixedValue), v: clampV(param) };
+  }
+  return { u: clampU(param), v: clampV(fixedValue) };
+}
+
+export function findNearestSliceNodeIndex(nodes: SliceSampleNode[], param: number): number {
+  if (nodes.length === 0) return -1;
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < nodes.length; i++) {
+    const d = Math.abs(nodes[i].param - param);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+export function computeChartCursorParamFromSvgX(
+  clientX: number,
+  rectLeft: number,
+  rectWidth: number,
+  viewBoxWidth: number,
+  padX: number,
+  mode: 'u' | 'v'
+): number {
+  const safeRectW = Math.max(1, rectWidth);
+  const xSvg = ((clientX - rectLeft) / safeRectW) * viewBoxWidth;
+  const plotSpan = Math.max(1, viewBoxWidth - 2 * padX);
+  const frac = Math.max(0, Math.min(1, (xSvg - padX) / plotSpan));
+  return mode === 'u' ? -1 + 2 * frac : frac * 2 * Math.PI;
+}
+
+export function findSelectedNodeIndexOnSlice(
+  selectedPoint: Point2D | null,
+  profile: SliceProfileData | null,
+  tolerance = 1e-2
+): { index: number | null; isOnSlice: boolean } {
+  if (!selectedPoint || !profile || profile.nodes.length === 0) {
+    return { index: null, isOnSlice: false };
+  }
+  const fixedCoord = profile.mode === 'u' ? selectedPoint.u : selectedPoint.v;
+  const freeCoord = profile.mode === 'u' ? selectedPoint.v : selectedPoint.u;
+  const isOnSlice = Math.abs(fixedCoord - profile.fixedValue) <= tolerance;
+  if (!isOnSlice) {
+    return { index: null, isOnSlice: false };
+  }
+  const idx = findNearestSliceNodeIndex(profile.nodes, freeCoord);
+  return { index: idx >= 0 ? idx : null, isOnSlice: true };
 }
 
 /**
@@ -75,10 +184,15 @@ export function buildSliceProfile(
 
     nodes.push({
       param,
+      u: m.u,
+      v: m.v,
+      x: m.pos.x,
+      y: m.pos.y,
       z,
       K,
       absH,
       H: m.H,
+      jacobian: m.jacobian,
       isRegular: m.isRegular,
     });
   }

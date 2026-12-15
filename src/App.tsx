@@ -241,6 +241,7 @@ export default function App() {
               canonicalState={canonicalState}
               testResults={testResults}
               selectedPoint={selectedPoint}
+              onSelectPoint={setSelectedPoint}
               sliceConfig={sliceConfig}
               activeTab={activeConsoleTab}
               onSelectTab={setActiveConsoleTab}

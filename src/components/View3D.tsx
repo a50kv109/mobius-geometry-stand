@@ -15,6 +15,7 @@ import { solveLocalInverseMap } from '../math/inverseMap';
 import { useI18n } from '../locales/i18n';
 import { ParameterSpace2D } from './ParameterSpace2D';
 import type { SliceConfig } from './ParameterRail';
+import { formatFixedNoNegZero } from '../utils/geometryCompare';
 import { Camera, Layers, RotateCcw } from 'lucide-react';
 
 interface View3DProps {
@@ -620,19 +621,20 @@ export const View3D: React.FC<View3DProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-slate-300">
               <span>
-                {t.stage.pointU}: <strong className="text-white">{selectedMetrics.u.toFixed(3)}</strong>
+                {t.stage.pointU}: <strong className="text-white">{formatFixedNoNegZero(selectedMetrics.u, 3)}</strong>
               </span>
               <span>
-                {t.stage.pointV}: <strong className="text-white">{selectedMetrics.v.toFixed(3)}</strong>
+                {t.stage.pointV}: <strong className="text-white">{formatFixedNoNegZero(selectedMetrics.v, 3)}</strong>
               </span>
               <span>
                 {t.stage.pointK}:{' '}
                 <strong className={selectedMetrics.K < 0 ? 'text-rose-300' : 'text-emerald-300'}>
-                  {selectedMetrics.K.toFixed(4)}
+                  {formatFixedNoNegZero(selectedMetrics.K, 4)}
                 </strong>
               </span>
               <span>
-                {t.stage.pointAbsH}: <strong className="text-sky-300">{selectedMetrics.absH.toFixed(4)}</strong>
+                {t.stage.pointAbsH}:{' '}
+                <strong className="text-sky-300">{formatFixedNoNegZero(selectedMetrics.absH, 4)}</strong>
               </span>
             </div>
           </div>
@@ -643,8 +645,8 @@ export const View3D: React.FC<View3DProps> = ({
       <div className="flex sm:hidden absolute bottom-2.5 inset-x-2.5 z-10 items-center justify-between gap-2">
         {selectedMetrics ? (
           <div className="bg-[#0d121b]/90 border border-slate-700/90 rounded-lg px-2.5 py-1.5 text-[10px] font-mono text-slate-200 tabular-nums">
-            u={selectedMetrics.u.toFixed(2)} v={selectedMetrics.v.toFixed(2)} · K={selectedMetrics.K.toFixed(3)} · |H|=
-            {selectedMetrics.absH.toFixed(3)}
+            u={formatFixedNoNegZero(selectedMetrics.u, 2)} v={formatFixedNoNegZero(selectedMetrics.v, 2)} · K=
+            {formatFixedNoNegZero(selectedMetrics.K, 3)} · |H|={formatFixedNoNegZero(selectedMetrics.absH, 3)}
           </div>
         ) : (
           <span />

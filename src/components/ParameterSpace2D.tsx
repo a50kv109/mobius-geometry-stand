@@ -8,6 +8,7 @@ import type { ColorMapMode, MobiusParams, Point2D } from '../types';
 import { computeLocalMetrics } from '../math/mobius';
 import { useI18n } from '../locales/i18n';
 import type { SliceConfig } from './ParameterRail';
+import { formatFixedNoNegZero } from '../utils/geometryCompare';
 import { Maximize2, Minimize2 } from 'lucide-react';
 
 interface ParameterSpace2DProps {
@@ -259,7 +260,7 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] font-mono text-sky-300 tabular-nums">
               {selectedPoint
-                ? `${selectedPoint.u.toFixed(2)}, ${selectedPoint.v.toFixed(2)}`
+                ? `${formatFixedNoNegZero(selectedPoint.u, 2)}, ${formatFixedNoNegZero(selectedPoint.v, 2)}`
                 : t.stage.atlasClickHint}
             </span>
             {onToggleExpand && (

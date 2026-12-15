@@ -242,14 +242,21 @@ export interface TranslationDictionary {
       epistemicNote: string;
       fixedUProfile: string;
       fixedVProfile: string;
-      sliceZLabel: string;
-      sliceKLabel: string;
-      sliceHLabel: string;
+      sliceZLabelU: string;
+      sliceZLabelV: string;
+      sliceKLabelU: string;
+      sliceKLabelV: string;
+      sliceHLabelU: string;
+      sliceHLabelV: string;
       axisV: string;
       axisU: string;
       minLabel: string;
       maxLabel: string;
       currentCursor: string;
+      cursorHint: string;
+      hoverLabel: string;
+      selectedOnSliceLabel: string;
+      offSliceLabel: string;
     };
     discrete: {
       title: string;

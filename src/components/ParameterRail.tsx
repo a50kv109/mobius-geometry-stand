@@ -75,7 +75,7 @@ const BoundedStepperScrubber: React.FC<ScrubberProps> = ({
   return (
     <div className="bg-[#0a0e16] border border-slate-800/90 rounded-lg p-2.5 space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <label htmlFor={id} className="text-slate-300 font-medium truncate">
+        <label htmlFor={id} className="text-slate-300 font-medium leading-snug min-w-0">
           {label}
         </label>
         <div className="flex items-center gap-1 shrink-0">
@@ -182,8 +182,8 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
                     : 'bg-[#0a0e16] border-slate-800/90 text-slate-300 hover:border-slate-600 hover:bg-slate-900/70'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold leading-tight truncate">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="text-[11px] font-semibold leading-snug">
                     {tr?.name ?? preset.name}
                   </span>
                   {preset.expectedState && (
@@ -199,10 +199,10 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
 
         {/* Experimental Guarded Zone */}
         <div className="pt-1.5 space-y-1.5 border-t border-slate-800/80">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-semibold text-amber-300 flex items-center gap-1.5 min-w-0">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className="truncate">{t.rail.experimentalGroupLabel}</span>
+              <span className="leading-snug">{t.rail.experimentalGroupLabel}</span>
             </span>
             {params.n !== 1 && (
               <button
@@ -234,7 +234,7 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
                       : 'bg-[#0a0e16] border-amber-500/30 text-amber-200 hover:border-amber-400/70'
                   }`}
                 >
-                  <div className="text-[11px] font-semibold leading-tight truncate">
+                  <div className="text-[11px] font-semibold leading-snug">
                     {tr?.name ?? preset.name}
                   </div>
                 </button>
@@ -276,7 +276,7 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
         {/* Strip Width W with Critical Threshold Markers W=2R and W=4R */}
         <div className="bg-[#0a0e16] border border-slate-800/90 rounded-lg p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <label htmlFor="param-W" className="text-slate-300 font-medium truncate">
+            <label htmlFor="param-W" className="text-slate-300 font-medium leading-snug min-w-0">
               {t.rail.paramW}
             </label>
             <div className="flex items-center gap-1 shrink-0">
@@ -336,8 +336,8 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono pt-1">
-            <span className="text-slate-400 truncate">{t.rail.criticalMarkers}:</span>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] font-mono pt-1">
+            <span className="text-slate-400 leading-snug">{t.rail.criticalMarkers}:</span>
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"

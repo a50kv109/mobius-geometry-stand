@@ -14,7 +14,17 @@ import { computeLocalMetrics } from '../math/mobius';
 import { findPreimageSet } from '../math/inverseMap';
 import { MOBIUS_PRESETS } from '../math/presets';
 import { buildCanonicalState, buildGeometryPassport } from '../math/canonicalState';
-import { buildSliceProfile, compareCanonicalStates, type SliceSampleNode } from '../utils/geometryCompare';
+import {
+  buildSliceProfile,
+  compareCanonicalStates,
+  computeChartCursorParamFromSvgX,
+  findNearestSliceNodeIndex,
+  findSelectedNodeIndexOnSlice,
+  formatFixedNoNegZero,
+  getSectionChartLabels,
+  mapSliceParamToPoint2D,
+  type SliceSampleNode,
+} from '../utils/geometryCompare';
 import { useI18n } from '../locales/i18n';
 import type { SliceConfig } from './ParameterRail';
 import { VerificationPanel } from './VerificationPanel';
@@ -48,6 +58,7 @@ interface AnalysisConsoleProps {
   canonicalState: MobiusCanonicalState;
   testResults: GoldenTestResult[];
   selectedPoint: Point2D | null;
+  onSelectPoint: (pt: Point2D) => void;
   sliceConfig: SliceConfig;
   activeTab: ConsoleTabId;
   onSelectTab: (tab: ConsoleTabId) => void;
@@ -57,6 +68,7 @@ interface AnalysisConsoleProps {
 }
 
 const SvgProfileChart: React.FC<{
+  testId: string;
   title: string;
   nodes: SliceSampleNode[];
   accessor: (n: SliceSampleNode) => number;
@@ -64,25 +76,53 @@ const SvgProfileChart: React.FC<{
   minLabel: string;
   maxLabel: string;
   axisLabel: string;
-}> = ({ title, nodes, accessor, stroke, minLabel, maxLabel, axisLabel }) => {
+  mode: 'u' | 'v';
+  activeNodeIndex: number | null;
+  isHovering: boolean;
+  selectedNodeIndex: number | null;
+  onHoverNodeIndex: (idx: number | null) => void;
+  onSelectNodeIndex: (idx: number) => void;
+  valueDecimals?: number;
+}> = ({
+  testId,
+  title,
+  nodes,
+  accessor,
+  stroke,
+  minLabel,
+  maxLabel,
+  axisLabel,
+  mode,
+  activeNodeIndex,
+  isHovering,
+  selectedNodeIndex,
+  onHoverNodeIndex,
+  onSelectNodeIndex,
+  valueDecimals = 5,
+}) => {
   const width = 340;
-  const height = 110;
+  const height = 62;
   const padX = 10;
-  const padY = 14;
+  const padY = 8;
 
   const vals = nodes.map(accessor).filter((v) => Number.isFinite(v));
   const rawMin = vals.length > 0 ? Math.min(...vals) : 0;
   const rawMax = vals.length > 0 ? Math.max(...vals) : 1;
   const span = Math.abs(rawMax - rawMin) < 1e-12 ? 1 : rawMax - rawMin;
   const minV = rawMin;
-  const maxV = Math.abs(rawMax - rawMin) < 1e-12 ? rawMin + 1 : rawMax;
+
+  const getCoord = (idx: number) => {
+    const n = nodes[idx];
+    const x = padX + (idx / Math.max(1, nodes.length - 1)) * (width - 2 * padX);
+    const val = n ? accessor(n) : minV;
+    const norm = Number.isFinite(val) ? (val - minV) / span : 0.5;
+    const y = height - padY - norm * (height - 2 * padY);
+    return { x, y, val };
+  };
 
   const points = nodes
-    .map((n, idx) => {
-      const x = padX + (idx / Math.max(1, nodes.length - 1)) * (width - 2 * padX);
-      const val = accessor(n);
-      const norm = Number.isFinite(val) ? (val - minV) / span : 0.5;
-      const y = height - padY - norm * (height - 2 * padY);
+    .map((_, idx) => {
+      const { x, y } = getCoord(idx);
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
@@ -90,16 +130,75 @@ const SvgProfileChart: React.FC<{
   const zeroInRange = rawMin <= 0 && rawMax >= 0 && Math.abs(rawMax - rawMin) > 1e-12;
   const zeroY = zeroInRange ? height - padY - ((0 - minV) / span) * (height - 2 * padY) : null;
 
+  const resolveIndexFromClientX = (svgEl: SVGSVGElement, clientX: number): number | null => {
+    if (nodes.length === 0) return null;
+    const rect = svgEl.getBoundingClientRect();
+    const param = computeChartCursorParamFromSvgX(clientX, rect.left, rect.width, width, padX, mode);
+    const idx = findNearestSliceNodeIndex(nodes, param);
+    return idx >= 0 ? idx : null;
+  };
+
+  const selectedCoord =
+    selectedNodeIndex !== null && selectedNodeIndex >= 0 && selectedNodeIndex < nodes.length
+      ? getCoord(selectedNodeIndex)
+      : null;
+
+  const hoverCoord =
+    isHovering && activeNodeIndex !== null && activeNodeIndex >= 0 && activeNodeIndex < nodes.length
+      ? getCoord(activeNodeIndex)
+      : null;
+
+  const displayCoord = hoverCoord ?? selectedCoord;
+
+  const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (nodes.length === 0) return;
+    const base = activeNodeIndex ?? selectedNodeIndex ?? Math.floor(nodes.length / 2);
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next = Math.max(0, base - 1);
+      onHoverNodeIndex(next);
+      onSelectNodeIndex(next);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = Math.min(nodes.length - 1, base + 1);
+      onHoverNodeIndex(next);
+      onSelectNodeIndex(next);
+    }
+  };
+
   return (
-    <div className="bg-[#0a0e16] border border-slate-800/90 rounded-lg p-2.5 space-y-1.5">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-slate-200">{title}</span>
-        <span className="font-mono text-[11px] text-slate-400">{axisLabel}</span>
+    <div
+      data-testid={testId}
+      className="bg-[#0a0e16] border border-slate-800/90 rounded-lg p-1.5 space-y-1"
+    >
+      <div className="flex items-center justify-between gap-2 text-[11px] leading-tight">
+        <span className="font-semibold text-slate-200 truncate">{title}</span>
+        <span className="font-mono text-[10px] text-slate-400 shrink-0">{axisLabel}</span>
       </div>
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-[74px] bg-[#070a10] rounded border border-slate-800/80"
+        tabIndex={0}
+        onPointerMove={(e) => {
+          const idx = resolveIndexFromClientX(e.currentTarget, e.clientX);
+          if (idx !== null) {
+            onHoverNodeIndex(idx);
+            if (e.buttons === 1) {
+              onSelectNodeIndex(idx);
+            }
+          }
+        }}
+        onPointerLeave={() => onHoverNodeIndex(null)}
+        onClick={(e) => {
+          const idx = resolveIndexFromClientX(e.currentTarget, e.clientX);
+          if (idx !== null) {
+            onHoverNodeIndex(idx);
+            onSelectNodeIndex(idx);
+          }
+        }}
+        onKeyDown={handleKeyDown}
+        data-testid={`${testId}-svg`}
+        className="w-full h-[52px] bg-[#070a10] rounded border border-slate-800/80 cursor-crosshair select-none touch-none focus:outline-none focus:border-cyan-500/70"
         role="img"
         aria-label={title}
       >
@@ -115,14 +214,61 @@ const SvgProfileChart: React.FC<{
           />
         )}
         <polyline fill="none" stroke={stroke} strokeWidth="2" points={points} />
+        {selectedCoord && (
+          <g data-testid={`${testId}-selected-marker`}>
+            <line
+              x1={selectedCoord.x}
+              y1={padY / 2}
+              x2={selectedCoord.x}
+              y2={height - padY / 2}
+              stroke="rgba(239,68,68,0.55)"
+              strokeDasharray="3 2"
+              strokeWidth="1"
+            />
+            <circle
+              cx={selectedCoord.x}
+              cy={selectedCoord.y}
+              r={3.5}
+              fill="#ef4444"
+              stroke="#ffffff"
+              strokeWidth="1.25"
+            />
+          </g>
+        )}
+        {hoverCoord && (
+          <g data-testid={`${testId}-hover-cursor`}>
+            <line
+              x1={hoverCoord.x}
+              y1={padY / 2}
+              x2={hoverCoord.x}
+              y2={height - padY / 2}
+              stroke="#22d3ee"
+              strokeDasharray="3 2"
+              strokeWidth="1.2"
+            />
+            <circle
+              cx={hoverCoord.x}
+              cy={hoverCoord.y}
+              r={3.5}
+              fill="#22d3ee"
+              stroke="#070a10"
+              strokeWidth="1.25"
+            />
+          </g>
+        )}
       </svg>
 
-      <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+      <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-slate-400 tabular-nums leading-tight">
         <span>
-          {minLabel}: <strong className="text-slate-200">{rawMin.toFixed(5)}</strong>
+          {minLabel}: <strong className="text-slate-200">{formatFixedNoNegZero(rawMin, valueDecimals)}</strong>
         </span>
+        {displayCoord && (
+          <span className={hoverCoord ? 'text-cyan-300 font-semibold' : 'text-rose-300 font-semibold'}>
+            {formatFixedNoNegZero(displayCoord.val, valueDecimals)}
+          </span>
+        )}
         <span>
-          {maxLabel}: <strong className="text-slate-200">{rawMax.toFixed(5)}</strong>
+          {maxLabel}: <strong className="text-slate-200">{formatFixedNoNegZero(rawMax, valueDecimals)}</strong>
         </span>
       </div>
     </div>
@@ -133,6 +279,7 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
   canonicalState,
   testResults,
   selectedPoint,
+  onSelectPoint,
   sliceConfig,
   activeTab,
   onSelectTab,
@@ -181,6 +328,29 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
     return buildSliceProfile(params, sliceConfig.mode, fixedVal, 65);
   }, [params, sliceConfig.mode, sliceConfig.uValue, sliceConfig.vValue]);
 
+  const [hoverSliceIndex, setHoverSliceIndex] = useState<number | null>(null);
+  useEffect(() => {
+    setHoverSliceIndex(null);
+  }, [sliceConfig.mode, sliceConfig.uValue, sliceConfig.vValue, params]);
+
+  const sliceSelection = useMemo(
+    () => findSelectedNodeIndexOnSlice(selectedPoint, sliceProfile),
+    [selectedPoint, sliceProfile]
+  );
+
+  const activeSliceNodeIndex = hoverSliceIndex !== null ? hoverSliceIndex : sliceSelection.index;
+  const activeSliceNode =
+    sliceProfile && activeSliceNodeIndex !== null
+      ? sliceProfile.nodes[activeSliceNodeIndex] ?? null
+      : null;
+
+  const handleSelectSliceNode = (idx: number) => {
+    if (!sliceProfile) return;
+    const node = sliceProfile.nodes[idx];
+    if (!node) return;
+    onSelectPoint(mapSliceParamToPoint2D(sliceProfile.mode, sliceProfile.fixedValue, node.param));
+  };
+
   const [inlinePassport, setInlinePassport] = useState<GeometryPassport | null>(null);
   useEffect(() => {
     if (activeTab !== 'passport') return;
@@ -206,8 +376,13 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
 
   const formatDelta = (val: number | null, exponential = false) => {
     if (val === null || !Number.isFinite(val)) return t.console.verification.na;
-    const sign = val > 0 ? '+' : '';
-    return exponential ? `${sign}${val.toExponential(2)}` : `${sign}${val.toFixed(6)}`;
+    if (exponential) {
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${val.toExponential(2)}`;
+    }
+    const base = formatFixedNoNegZero(val, 6);
+    if (base === '0.000000') return '0.000000';
+    return val > 0 ? `+${base}` : base;
   };
 
   return (
@@ -258,7 +433,7 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
 
       {/* Tab Content */}
       {!isCollapsed && (
-        <div className="flex-1 overflow-y-auto console-scroll p-3 lg:p-4">
+        <div className="flex-1 min-h-0 overflow-y-auto console-scroll p-2.5 lg:p-3">
           {inputValidation !== 'OK' || !stats ? (
             <div className="bg-rose-950/50 border border-rose-500/45 rounded-xl p-4 text-rose-100 space-y-1.5">
               <h3 className="text-sm font-semibold">{t.console.invalidDomainTitle}</h3>
@@ -450,7 +625,8 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                           <h3 className="text-sm font-semibold text-white">{t.console.geometry.positionNormalTitle}</h3>
                         </div>
                         <span className="text-xs font-mono text-slate-400">
-                          (u={activePt.u.toFixed(4)}, v={activePt.v.toFixed(4)}) • {t.console.geometry.preimageLabel}:{' '}
+                          (u={formatFixedNoNegZero(activePt.u, 4)}, v={formatFixedNoNegZero(activePt.v, 4)}) •{' '}
+                          {t.console.geometry.preimageLabel}:{' '}
                           <strong className="text-slate-200">{preimages ? preimages.candidates.length : 0}</strong> (
                           {preimages?.status})
                         </span>
@@ -458,21 +634,25 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs tabular-nums">
                         <div className="bg-[#0a0e16] p-2.5 rounded border border-slate-800 flex justify-between">
                           <span className="text-slate-400 font-sans">{t.console.geometry.positionVec}:</span>
-                          <span className="text-white">
-                            ({localMetrics.pos.x.toFixed(3)}, {localMetrics.pos.y.toFixed(3)}, {localMetrics.pos.z.toFixed(3)})
+                          <span className="text-white" data-testid="local-position-readout">
+                            ({formatFixedNoNegZero(localMetrics.pos.x, 3)}, {formatFixedNoNegZero(localMetrics.pos.y, 3)},{' '}
+                            {formatFixedNoNegZero(localMetrics.pos.z, 3)})
                           </span>
                         </div>
                         <div className="bg-[#0a0e16] p-2.5 rounded border border-slate-800 flex justify-between">
                           <span className="text-slate-400 font-sans">{t.console.geometry.unitNormal}:</span>
-                          <span className="text-white">
+                          <span className="text-white" data-testid="local-normal-readout">
                             {localMetrics.isRegular
-                              ? `(${localMetrics.normal.x.toFixed(3)}, ${localMetrics.normal.y.toFixed(3)}, ${localMetrics.normal.z.toFixed(3)})`
+                              ? `(${formatFixedNoNegZero(localMetrics.normal.x, 3)}, ${formatFixedNoNegZero(
+                                  localMetrics.normal.y,
+                                  3
+                                )}, ${formatFixedNoNegZero(localMetrics.normal.z, 3)})`
                               : t.console.geometry.undefinedSingular}
                           </span>
                         </div>
                         <div className="bg-[#0a0e16] p-2.5 rounded border border-slate-800 flex justify-between">
                           <span className="text-slate-400 font-sans">{t.console.geometry.jacobianNorm}:</span>
-                          <span className="text-emerald-300">{localMetrics.jacobian.toFixed(5)}</span>
+                          <span className="text-emerald-300">{formatFixedNoNegZero(localMetrics.jacobian, 5)}</span>
                         </div>
                       </div>
                     </div>
@@ -492,7 +672,8 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                       <p className="text-xs text-slate-400">{t.console.curvature.subtitle}</p>
                     </div>
                     <span className="text-xs font-mono text-sky-300 bg-[#0a0e16] border border-slate-800 px-2.5 py-1 rounded">
-                      {t.console.curvature.atPointLabel}: ({activePt.u.toFixed(3)}, {activePt.v.toFixed(3)})
+                      {t.console.curvature.atPointLabel}: ({formatFixedNoNegZero(activePt.u, 3)},{' '}
+                      {formatFixedNoNegZero(activePt.v, 3)})
                     </span>
                   </div>
 
@@ -502,7 +683,7 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                         {t.console.curvature.sampledRangeK} ({stats.sampleGridNu}×{stats.sampleGridNv})
                       </div>
                       <div className="text-base font-bold text-white">
-                        [{stats.sampledMinK.toFixed(5)}, {stats.sampledMaxK.toFixed(5)}]
+                        [{formatFixedNoNegZero(stats.sampledMinK, 5)}, {formatFixedNoNegZero(stats.sampledMaxK, 5)}]
                       </div>
                     </div>
                     <div className="bg-[#0a0e16] p-3 rounded-lg border border-slate-800">
@@ -510,7 +691,8 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                         {t.console.curvature.sampledRangeAbsH} ({stats.sampleGridNu}×{stats.sampleGridNv})
                       </div>
                       <div className="text-base font-bold text-emerald-300">
-                        [{stats.sampledMinAbsH.toFixed(5)}, {stats.sampledMaxAbsH.toFixed(5)}]
+                        [{formatFixedNoNegZero(stats.sampledMinAbsH, 5)},{' '}
+                        {formatFixedNoNegZero(stats.sampledMaxAbsH, 5)}]
                       </div>
                     </div>
                   </div>
@@ -525,18 +707,20 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                         <div className="flex justify-between">
                           <span className="text-slate-400">{t.console.curvature.firstForm}:</span>
                           <span className="text-white">
-                            ({localMetrics.E.toFixed(4)}, {localMetrics.F.toFixed(4)}, {localMetrics.G.toFixed(4)})
+                            ({formatFixedNoNegZero(localMetrics.E, 4)}, {formatFixedNoNegZero(localMetrics.F, 4)},{' '}
+                            {formatFixedNoNegZero(localMetrics.G, 4)})
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400">{t.console.curvature.secondForm}:</span>
                           <span className="text-white">
-                            ({localMetrics.e.toFixed(4)}, {localMetrics.f.toFixed(4)}, {localMetrics.g.toFixed(4)})
+                            ({formatFixedNoNegZero(localMetrics.e, 4)}, {formatFixedNoNegZero(localMetrics.f, 4)},{' '}
+                            {formatFixedNoNegZero(localMetrics.g, 4)})
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400">{t.console.curvature.condI}:</span>
-                          <span className="text-sky-300">{localMetrics.conditionNumber.toFixed(3)}</span>
+                          <span className="text-sky-300">{formatFixedNoNegZero(localMetrics.conditionNumber, 3)}</span>
                         </div>
                       </div>
 
@@ -548,21 +732,21 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                         <div className="flex justify-between">
                           <span className="text-slate-400">{t.console.curvature.gaussianK}:</span>
                           <span className={localMetrics.K < 0 ? 'text-rose-300' : 'text-emerald-300'}>
-                            {localMetrics.K.toFixed(6)}
+                            {formatFixedNoNegZero(localMetrics.K, 6)}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400">{t.console.curvature.invariantAbsH}:</span>
-                          <span className="text-sky-300">{localMetrics.absH.toFixed(6)}</span>
+                          <span className="text-sky-300">{formatFixedNoNegZero(localMetrics.absH, 6)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400">{t.console.curvature.signedH}:</span>
-                          <span className="text-slate-200">{localMetrics.H.toFixed(6)}</span>
+                          <span className="text-slate-200">{formatFixedNoNegZero(localMetrics.H, 6)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400">{t.console.curvature.principalK12}:</span>
                           <span className="text-white">
-                            [{localMetrics.k1.toFixed(4)}, {localMetrics.k2.toFixed(4)}]
+                            [{formatFixedNoNegZero(localMetrics.k1, 4)}, {formatFixedNoNegZero(localMetrics.k2, 4)}]
                           </span>
                         </div>
                       </div>
@@ -698,66 +882,112 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
               )}
 
               {/* TAB 5: PARAMETRIC CROSS-SECTION PROFILES */}
-              {activeTab === 'sections' && sliceProfile && (
-                <div className="bg-[#121926] border border-slate-800 rounded-xl p-4 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                        <Scissors className="w-4 h-4 text-cyan-400" />
-                        <span>{t.console.sections.title}</span>
-                      </h3>
-                      <p className="text-xs text-slate-400">{t.console.sections.subtitle}</p>
+              {activeTab === 'sections' && sliceProfile && (() => {
+                const sectionLabels = getSectionChartLabels(sliceProfile.mode, t.console.sections);
+                const fixedTag =
+                  sliceProfile.mode === 'u'
+                    ? `u₀ = ${formatFixedNoNegZero(sliceProfile.fixedValue, 3)}`
+                    : `v₀ = ${formatFixedNoNegZero(sliceProfile.fixedValue, 3)}`;
+
+                return (
+                  <div className="bg-[#121926] border border-slate-800 rounded-xl p-2 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Scissors className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <h3 className="text-xs font-semibold text-white truncate">{t.console.sections.title}</h3>
+                        <span className="hidden xl:inline text-[11px] font-mono text-sky-300/90 truncate">
+                          · {sectionLabels.profileLabel}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-200 border border-cyan-500/35 shrink-0">
+                        {t.console.sections.epistemicNote}
+                      </span>
                     </div>
-                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded bg-cyan-950/60 text-cyan-200 border border-cyan-500/35">
-                      {t.console.sections.epistemicNote}
-                    </span>
-                  </div>
 
-                  <div className="text-xs font-mono text-sky-300 bg-[#0a0e16] border border-slate-800 px-3 py-1.5 rounded flex items-center justify-between">
-                    <span>
-                      {sliceProfile.mode === 'u'
-                        ? t.console.sections.fixedUProfile
-                        : t.console.sections.fixedVProfile}
-                    </span>
-                    <span>
-                      {t.console.sections.currentCursor}:{' '}
-                      {sliceProfile.mode === 'u'
-                        ? `u₀ = ${sliceProfile.fixedValue.toFixed(3)}`
-                        : `v₀ = ${sliceProfile.fixedValue.toFixed(3)}`}
-                    </span>
-                  </div>
+                    <div
+                      data-testid="sections-cursor-readout"
+                      className="text-[11px] font-mono bg-[#0a0e16] border border-slate-800 px-2.5 py-1 rounded flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 tabular-nums"
+                    >
+                      <span className="text-sky-300 shrink-0">
+                        {t.console.sections.currentCursor}: <strong>{fixedTag}</strong>{' '}
+                        <span className="xl:hidden text-slate-400">({sectionLabels.axisLabel})</span>
+                      </span>
+                      {activeSliceNode ? (
+                        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-slate-200">
+                          <span className={hoverSliceIndex !== null ? 'text-cyan-300' : 'text-rose-300'}>
+                            {hoverSliceIndex !== null
+                              ? t.console.sections.hoverLabel
+                              : t.console.sections.selectedOnSliceLabel}
+                            :
+                          </span>
+                          <span>u={formatFixedNoNegZero(activeSliceNode.u, 3)}</span>
+                          <span>v={formatFixedNoNegZero(activeSliceNode.v, 3)}</span>
+                          <span>z={formatFixedNoNegZero(activeSliceNode.z, 3)}</span>
+                          <span>K={formatFixedNoNegZero(activeSliceNode.K, 4)}</span>
+                          <span>|H|={formatFixedNoNegZero(activeSliceNode.absH, 4)}</span>
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">
+                          {sliceSelection.isOnSlice
+                            ? t.console.sections.cursorHint
+                            : `${t.console.sections.offSliceLabel} • ${t.console.sections.cursorHint}`}
+                        </span>
+                      )}
+                    </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <SvgProfileChart
-                      title={t.console.sections.sliceZLabel}
-                      nodes={sliceProfile.nodes}
-                      accessor={(n) => n.z}
-                      stroke="#38bdf8"
-                      minLabel={t.console.sections.minLabel}
-                      maxLabel={t.console.sections.maxLabel}
-                      axisLabel={sliceProfile.mode === 'u' ? t.console.sections.axisV : t.console.sections.axisU}
-                    />
-                    <SvgProfileChart
-                      title={t.console.sections.sliceKLabel}
-                      nodes={sliceProfile.nodes}
-                      accessor={(n) => n.K}
-                      stroke="#fb7185"
-                      minLabel={t.console.sections.minLabel}
-                      maxLabel={t.console.sections.maxLabel}
-                      axisLabel={sliceProfile.mode === 'u' ? t.console.sections.axisV : t.console.sections.axisU}
-                    />
-                    <SvgProfileChart
-                      title={t.console.sections.sliceHLabel}
-                      nodes={sliceProfile.nodes}
-                      accessor={(n) => n.absH}
-                      stroke="#34d399"
-                      minLabel={t.console.sections.minLabel}
-                      maxLabel={t.console.sections.maxLabel}
-                      axisLabel={sliceProfile.mode === 'u' ? t.console.sections.axisV : t.console.sections.axisU}
-                    />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      <SvgProfileChart
+                        testId="section-chart-z"
+                        title={sectionLabels.zTitle}
+                        nodes={sliceProfile.nodes}
+                        accessor={(n) => n.z}
+                        stroke="#38bdf8"
+                        minLabel={t.console.sections.minLabel}
+                        maxLabel={t.console.sections.maxLabel}
+                        axisLabel={sectionLabels.axisLabel}
+                        mode={sliceProfile.mode}
+                        activeNodeIndex={activeSliceNodeIndex}
+                        isHovering={hoverSliceIndex !== null}
+                        selectedNodeIndex={sliceSelection.index}
+                        onHoverNodeIndex={setHoverSliceIndex}
+                        onSelectNodeIndex={handleSelectSliceNode}
+                      />
+                      <SvgProfileChart
+                        testId="section-chart-k"
+                        title={sectionLabels.kTitle}
+                        nodes={sliceProfile.nodes}
+                        accessor={(n) => n.K}
+                        stroke="#fb7185"
+                        minLabel={t.console.sections.minLabel}
+                        maxLabel={t.console.sections.maxLabel}
+                        axisLabel={sectionLabels.axisLabel}
+                        mode={sliceProfile.mode}
+                        activeNodeIndex={activeSliceNodeIndex}
+                        isHovering={hoverSliceIndex !== null}
+                        selectedNodeIndex={sliceSelection.index}
+                        onHoverNodeIndex={setHoverSliceIndex}
+                        onSelectNodeIndex={handleSelectSliceNode}
+                      />
+                      <SvgProfileChart
+                        testId="section-chart-h"
+                        title={sectionLabels.hTitle}
+                        nodes={sliceProfile.nodes}
+                        accessor={(n) => n.absH}
+                        stroke="#34d399"
+                        minLabel={t.console.sections.minLabel}
+                        maxLabel={t.console.sections.maxLabel}
+                        axisLabel={sectionLabels.axisLabel}
+                        mode={sliceProfile.mode}
+                        activeNodeIndex={activeSliceNodeIndex}
+                        isHovering={hoverSliceIndex !== null}
+                        selectedNodeIndex={sliceSelection.index}
+                        onHoverNodeIndex={setHoverSliceIndex}
+                        onSelectNodeIndex={handleSelectSliceNode}
+                      />
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* TAB 6: DISCRETE GEOMETRY (R2.1 B1) */}
               {activeTab === 'discrete' && discreteComparison && (
