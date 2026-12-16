@@ -1227,7 +1227,7 @@ export const View3D: React.FC<View3DProps> = ({
               <option value="radial_pull">{s5.spatialTests.radial_pull}</option>
               <option value="shear_twist">{s5.spatialTests.shear_twist}</option>
               <option value="intentional_cut">{s5.spatialTests.intentional_cut}</option>
-              <option value="isometric_fold">{s5.spatialTests.isometric_fold}</option>
+              <option value="normal_bend">{s5.spatialTests.normal_bend}</option>
             </select>
           </div>
 

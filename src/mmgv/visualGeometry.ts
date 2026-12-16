@@ -60,7 +60,7 @@ export type SpatialTestDeformationMode =
   | 'radial_pull'
   | 'shear_twist'
   | 'intentional_cut'
-  | 'isometric_fold';
+  | 'normal_bend';
 
 export interface VisualControlSettings {
   displayMode: MeshDisplayMode;
@@ -331,7 +331,7 @@ export function generateSpatialTestPositions(
           out[base + 1] = py + tU.y * shearShift + metrics.normal.y * pinch;
           out[base + 2] = pz + tU.z * shearShift + metrics.normal.z * pinch;
         }
-      } else if (mode === 'isometric_fold') {
+      } else if (mode === 'normal_bend') {
         const metrics = computeLocalMetrics(u, v, params);
         const bend = 0.45 * Math.sin(u * 1.5);
         const nx = metrics.isRegular ? metrics.normal.x : 0;

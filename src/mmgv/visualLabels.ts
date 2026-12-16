@@ -121,7 +121,7 @@ const RU_LABELS: Stage5Labels = {
     radial_pull: 'Радиальное растяжение',
     shear_twist: 'Сдвиг и сжатие',
     intentional_cut: 'Разрез шва (Split)',
-    isometric_fold: 'Изометрический изгиб',
+    normal_bend: 'Изгиб по нормали',
   },
   controls: {
     opacity: 'Прозр.',
@@ -226,7 +226,7 @@ const EN_LABELS: Stage5Labels = {
     radial_pull: 'Radial Stretch',
     shear_twist: 'Shear & Pinch',
     intentional_cut: 'Intentional Seam Cut',
-    isometric_fold: 'Isometric Fold',
+    normal_bend: 'Normal Bend',
   },
   controls: {
     opacity: 'Opacity',
@@ -318,7 +318,7 @@ const UK_LABELS: Stage5Labels = {
     radial_pull: 'Радіальне розтягнення',
     shear_twist: 'Зсув і стискання',
     intentional_cut: 'Розріз шва (Split)',
-    isometric_fold: 'Ізометричний вигин',
+    normal_bend: 'Вигин за нормальною',
   },
   controls: {
     ...RU_LABELS.controls,
