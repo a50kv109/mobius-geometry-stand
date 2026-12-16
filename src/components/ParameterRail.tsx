@@ -4,15 +4,18 @@
  */
 
 import React, { useState } from 'react';
-import type { ColorMapMode, MobiusParams } from '../types';
+import type { MobiusParams } from '../types';
 import { EXPERIMENTAL_PRESETS, MOBIUS_PRESETS } from '../math/presets';
 import { buildConfigurationId } from '../math/canonicalState';
 import { useI18n } from '../locales/i18n';
+import type { VisualColorMode } from '../mmgv/visualGeometry';
+import { getStage5Labels } from '../mmgv/visualLabels';
 import {
   AlertTriangle,
   Eye,
   Minus,
   Palette,
+  PanelLeftClose,
   Plus,
   RotateCcw,
   Scissors,
@@ -30,8 +33,8 @@ export interface SliceConfig {
 interface ParameterRailProps {
   params: MobiusParams;
   onChangeParams: (next: MobiusParams) => void;
-  colorMode: ColorMapMode;
-  onChangeColorMode: (mode: ColorMapMode) => void;
+  colorMode: VisualColorMode;
+  onChangeColorMode: (mode: VisualColorMode) => void;
   showWireframe: boolean;
   onToggleWireframe: (val: boolean) => void;
   showNormals: boolean;
@@ -40,6 +43,7 @@ interface ParameterRailProps {
   onToggleAxis: (val: boolean) => void;
   sliceConfig: SliceConfig;
   onChangeSliceConfig: (next: SliceConfig) => void;
+  onCollapseRail?: () => void;
 }
 
 interface ScrubberProps {
@@ -129,8 +133,10 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
   onToggleAxis,
   sliceConfig,
   onChangeSliceConfig,
+  onCollapseRail,
 }) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const s5 = getStage5Labels(locale);
   const [fineStep, setFineStep] = useState(false);
 
   const activeConfigId = buildConfigurationId(params);
@@ -155,8 +161,26 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
   return (
     <aside
       aria-label={t.rail.title}
-      className="bg-[#0d121b] flex flex-col h-full overflow-y-auto console-scroll p-3 space-y-4 select-none"
+      data-testid="parameter-rail-aside"
+      className="bg-[#0d121b] flex flex-col h-full w-full overflow-y-auto console-scroll p-3 space-y-4 select-none"
     >
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+        <span className="text-xs font-semibold text-slate-200 uppercase tracking-wider truncate">
+          {t.rail.title}
+        </span>
+        {onCollapseRail && (
+          <button
+            type="button"
+            data-testid="collapse-rail-inner-btn"
+            onClick={onCollapseRail}
+            aria-label={s5.controls.collapseRail}
+            title={s5.controls.collapseRail}
+            className="p-1 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 shrink-0"
+          >
+            <PanelLeftClose className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
       {/* 1. Model Presets */}
       <section className="space-y-1.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-200 uppercase tracking-wider">
@@ -444,19 +468,23 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
       </section>
 
       {/* 3. Color Map Mode */}
-      <section className="space-y-2 pt-3 border-t border-slate-800/80">
+      <section className="space-y-2.5 pt-3 border-t border-slate-800/80">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-200 uppercase tracking-wider">
           <Palette className="w-3.5 h-3.5 text-sky-400 shrink-0" />
           <span>{t.rail.colorMapTitle}</span>
         </div>
+
+        {/* Analytical */}
         <div className="space-y-1">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-0.5">
+            {s5.colorGroups.ANALYTICAL}
+          </div>
           {(
             [
-              ['gaussian', t.rail.colorModes.gaussian],
-              ['mean', t.rail.colorModes.mean],
-              ['u_param', t.rail.colorModes.u_param],
-              ['v_param', t.rail.colorModes.v_param],
-              ['wireframe', t.rail.colorModes.wireframe],
+              ['gaussian', s5.colorModes.gaussian],
+              ['mean', s5.colorModes.mean],
+              ['u_param', s5.colorModes.u_param],
+              ['v_param', s5.colorModes.v_param],
             ] as const
           ).map(([modeId, label]) => {
             const active = colorMode === modeId;
@@ -468,6 +496,68 @@ export const ParameterRail: React.FC<ParameterRailProps> = ({
                 className={`w-full text-left px-2.5 py-1.5 rounded text-xs font-medium border transition-colors ${
                   active
                     ? 'bg-sky-600 border-sky-500 text-white'
+                    : 'bg-[#0a0e16] border-slate-800 text-slate-300 hover:bg-slate-900 hover:border-slate-700'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Material Deformation */}
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-amber-300/90 px-0.5">
+            {s5.colorGroups.MATERIAL}
+          </div>
+          {(
+            [
+              ['edge_strain', s5.colorModes.edge_strain],
+              ['green_lagrange', s5.colorModes.green_lagrange],
+              ['area_ratio', s5.colorModes.area_ratio],
+              ['shear_strain', s5.colorModes.shear_strain],
+            ] as const
+          ).map(([modeId, label]) => {
+            const active = colorMode === modeId;
+            return (
+              <button
+                key={modeId}
+                type="button"
+                onClick={() => onChangeColorMode(modeId)}
+                className={`w-full text-left px-2.5 py-1.5 rounded text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-amber-600 border-amber-500 text-white'
+                    : 'bg-[#0a0e16] border-slate-800 text-slate-300 hover:bg-slate-900 hover:border-slate-700'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Spatial Geometry */}
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-300/90 px-0.5">
+            {s5.colorGroups.SPATIAL_R3}
+          </div>
+          {(
+            [
+              ['discrete_gaussian', s5.colorModes.discrete_gaussian],
+              ['discrete_mean', s5.colorModes.discrete_mean],
+              ['normal_deviation', s5.colorModes.normal_deviation],
+              ['dihedral_angle', s5.colorModes.dihedral_angle],
+            ] as const
+          ).map(([modeId, label]) => {
+            const active = colorMode === modeId;
+            return (
+              <button
+                key={modeId}
+                type="button"
+                onClick={() => onChangeColorMode(modeId)}
+                className={`w-full text-left px-2.5 py-1.5 rounded text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-emerald-600 border-emerald-500 text-white'
                     : 'bg-[#0a0e16] border-slate-800 text-slate-300 hover:bg-slate-900 hover:border-slate-700'
                 }`}
               >

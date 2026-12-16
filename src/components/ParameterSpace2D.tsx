@@ -4,17 +4,27 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import type { ColorMapMode, MobiusParams, Point2D } from '../types';
+import type { MobiusParams, Point2D } from '../types';
 import { computeLocalMetrics } from '../math/mobius';
 import { useI18n } from '../locales/i18n';
 import type { SliceConfig } from './ParameterRail';
 import { formatFixedNoNegZero } from '../utils/geometryCompare';
+import type {
+  VisualColorBufferResult,
+  VisualColorMode,
+  VisualFaceHighlight,
+  VisualGeometryBundle,
+} from '../mmgv/visualGeometry';
 import { Maximize2, Minimize2 } from 'lucide-react';
 
 interface ParameterSpace2DProps {
   params: MobiusParams;
-  colorMode?: ColorMapMode;
+  colorMode?: VisualColorMode | 'wireframe';
+  visualBundle?: VisualGeometryBundle | null;
+  visualColors?: VisualColorBufferResult | null;
   selectedPoint: Point2D | null;
+  selectedFaceIndex?: number | null;
+  faceHighlight?: VisualFaceHighlight | null;
   onSelectPoint: (pt: Point2D) => void;
   compact?: boolean;
   sliceConfig?: SliceConfig;
@@ -24,7 +34,11 @@ interface ParameterSpace2DProps {
 export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
   params,
   colorMode = 'gaussian',
+  visualBundle = null,
+  visualColors = null,
   selectedPoint,
+  selectedFaceIndex = null,
+  faceHighlight = null,
   onSelectPoint,
   compact = false,
   sliceConfig,
@@ -52,8 +66,49 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
     const plotWidth = width - padL - padR;
     const plotHeight = height - padT - padB;
 
-    // Curvature heatmap directly from canonical math core
-    if (colorMode === 'gaussian' || colorMode === 'mean') {
+    const mapU = (u: number) => padL + (u / (2 * Math.PI)) * plotWidth;
+    const mapV = (v: number) => padT + ((1 - v) / 2) * plotHeight;
+
+    // 1. Заливка треугольников из реального MMGV VisualGeometryBundle & VisualColorBufferResult
+    if (visualBundle && visualColors && visualBundle.faceCount > 0) {
+      const { faceUVs, faceCount } = visualBundle;
+      const { colors } = visualColors;
+
+      for (let f = 0; f < faceCount; f++) {
+        const tri = faceUVs[f];
+        const r = Math.round(colors[f * 9] * 255);
+        const g = Math.round(colors[f * 9 + 1] * 255);
+        const b = Math.round(colors[f * 9 + 2] * 255);
+
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.72)`;
+        ctx.beginPath();
+        ctx.moveTo(mapU(tri[0][0]), mapV(tri[0][1]));
+        ctx.lineTo(mapU(tri[1][0]), mapV(tri[1][1]));
+        ctx.lineTo(mapU(tri[2][0]), mapV(tri[2][1]));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Тонкая сетка дискретной триангуляции в развёрнутом режиме (и лёгкая в компактном)
+      ctx.strokeStyle = compact ? 'rgba(15, 23, 42, 0.38)' : 'rgba(15, 23, 42, 0.55)';
+      ctx.lineWidth = compact ? 0.5 : 0.75;
+      ctx.beginPath();
+      for (let f = 0; f < faceCount; f++) {
+        const tri = faceUVs[f];
+        const x0 = mapU(tri[0][0]);
+        const y0 = mapV(tri[0][1]);
+        const x1 = mapU(tri[1][0]);
+        const y1 = mapV(tri[1][1]);
+        const x2 = mapU(tri[2][0]);
+        const y2 = mapV(tri[2][1]);
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.closePath();
+      }
+      ctx.stroke();
+    } else if (colorMode === 'gaussian' || colorMode === 'mean') {
+      // Fallback аналитической тепловой карты
       const cols = compact ? 48 : 80;
       const rows = compact ? 16 : 24;
       const vals = new Float64Array(cols * rows);
@@ -90,13 +145,18 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
           const g = Math.round(255 * Math.min(1, Math.max(0, 1.15 - 2.0 * Math.abs(norm - 0.5))));
           const b = Math.round(255 * Math.min(1, Math.max(0, 1.4 * (1 - norm))));
           ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.58)`;
-          ctx.fillRect(padL + (i / cols) * plotWidth, padT + (j / rows) * plotHeight, cellW, cellH);
+          ctx.fillRect(
+            padL + (i / cols) * plotWidth,
+            padT + (j / rows) * plotHeight,
+            cellW,
+            cellH
+          );
         }
       }
     }
 
-    // Grid
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    // Координатная сетка
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= 8; i++) {
       const x = padL + (i / 8) * plotWidth;
@@ -115,7 +175,7 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
 
     // Centerline v = 0
     ctx.save();
-    ctx.strokeStyle = 'rgba(203, 213, 225, 0.4)';
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.42)';
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(padL, padT + plotHeight / 2);
@@ -130,16 +190,54 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
       ctx.lineWidth = 1.75;
       ctx.beginPath();
       if (sliceConfig.mode === 'u') {
-        const sx = padL + (sliceConfig.uValue / (2 * Math.PI)) * plotWidth;
+        const sx = mapU(sliceConfig.uValue);
         ctx.moveTo(sx, padT);
         ctx.lineTo(sx, padT + plotHeight);
       } else {
-        const sy = padT + ((1 - sliceConfig.vValue) / 2) * plotHeight;
+        const sy = mapV(sliceConfig.vValue);
         ctx.moveTo(padL, sy);
         ctx.lineTo(padL + plotWidth, sy);
       }
       ctx.stroke();
       ctx.restore();
+    }
+
+    // 2. Подсветка соседних и выбранного треугольника (синхронизация 3D <-> 2D)
+    if (faceHighlight) {
+      // Соседние треугольники в голубой рамке
+      for (const nTri of faceHighlight.neighborCornersUV) {
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = compact ? 1.2 : 1.75;
+        ctx.beginPath();
+        ctx.moveTo(mapU(nTri[0][0]), mapV(nTri[0][1]));
+        ctx.lineTo(mapU(nTri[1][0]), mapV(nTri[1][1]));
+        ctx.lineTo(mapU(nTri[2][0]), mapV(nTri[2][1]));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Выделенный треугольник в яркой золотой рамке
+      const selTri = faceHighlight.cornersUV;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.42)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = compact ? 2 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(mapU(selTri[0][0]), mapV(selTri[0][1]));
+      ctx.lineTo(mapU(selTri[1][0]), mapV(selTri[1][1]));
+      ctx.lineTo(mapU(selTri[2][0]), mapV(selTri[2][1]));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 3 угловые вершины
+      ctx.fillStyle = '#fef08a';
+      for (const [cu, cv] of selTri) {
+        ctx.beginPath();
+        ctx.arc(mapU(cu), mapV(cv), compact ? 2.5 : 3.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
     }
 
     // Boundary edges v = +1, -1
@@ -186,9 +284,17 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
     ctx.font = compact ? '10px "IBM Plex Mono", monospace' : '11px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     const seamTag = t.stage.atlasSeamLabel;
-    ctx.fillText(compact ? '0' : `0 (${seamTag})`, padL + (compact ? 4 : 0), padT + plotHeight + 15);
+    ctx.fillText(
+      compact ? '0' : `0 (${seamTag})`,
+      padL + (compact ? 4 : 0),
+      padT + plotHeight + 15
+    );
     ctx.fillText('π', padL + plotWidth / 2, padT + plotHeight + 15);
-    ctx.fillText(compact ? '2π' : `2π (${seamTag})`, padL + plotWidth - (compact ? 4 : 0), padT + plotHeight + 15);
+    ctx.fillText(
+      compact ? '2π' : `2π (${seamTag})`,
+      padL + plotWidth - (compact ? 4 : 0),
+      padT + plotHeight + 15
+    );
     if (!compact) {
       ctx.fillText(t.stage.atlasAxisHint, padL + plotWidth / 2, padT + plotHeight + 36);
     }
@@ -200,21 +306,21 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
 
     // Selected point marker
     if (selectedPoint) {
-      const px = padL + (selectedPoint.u / (2 * Math.PI)) * plotWidth;
-      const py = padT + ((1 - selectedPoint.v) / 2) * plotHeight;
+      const px = mapU(selectedPoint.u);
+      const py = mapV(selectedPoint.v);
 
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
-      ctx.arc(px, py, compact ? 4.5 : 6, 0, 2 * Math.PI);
+      ctx.arc(px, py, compact ? 4.2 : 5.8, 0, 2 * Math.PI);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.75;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
       if (selectedPoint.u < 0.25 || selectedPoint.u > 2 * Math.PI - 0.25) {
         const twinU = selectedPoint.u < Math.PI ? 2 * Math.PI : 0;
-        const twinPx = padL + (twinU / (2 * Math.PI)) * plotWidth;
-        const twinPy = padT + ((1 + selectedPoint.v) / 2) * plotHeight;
+        const twinPx = mapU(twinU);
+        const twinPy = mapV(-selectedPoint.v);
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -222,7 +328,19 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
         ctx.stroke();
       }
     }
-  }, [params, colorMode, selectedPoint, compact, sliceConfig, t.stage.atlasAxisHint, t.stage.atlasSeamLabel]);
+  }, [
+    params,
+    colorMode,
+    visualBundle,
+    visualColors,
+    selectedPoint,
+    selectedFaceIndex,
+    faceHighlight,
+    compact,
+    sliceConfig,
+    t.stage.atlasAxisHint,
+    t.stage.atlasSeamLabel,
+  ]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -252,15 +370,21 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
 
   if (compact) {
     return (
-      <div className="bg-[#0d121b]/95 border border-slate-700/90 rounded-lg p-2.5 shadow-xl space-y-1.5">
+      <div className="bg-[#0d121b]/95 border border-slate-700/90 rounded-lg p-2 shadow-xl space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold text-slate-200 uppercase tracking-wider">
+          <span className="text-[11px] font-semibold text-slate-200 uppercase tracking-wider truncate">
             {t.stage.atlasTitle}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <span className="text-[10px] font-mono text-sky-300 tabular-nums">
+              {selectedFaceIndex !== null && selectedFaceIndex !== undefined
+                ? `#${selectedFaceIndex} · `
+                : ''}
               {selectedPoint
-                ? `${formatFixedNoNegZero(selectedPoint.u, 2)}, ${formatFixedNoNegZero(selectedPoint.v, 2)}`
+                ? `${formatFixedNoNegZero(selectedPoint.u, 2)}, ${formatFixedNoNegZero(
+                    selectedPoint.v,
+                    2
+                  )}`
                 : t.stage.atlasClickHint}
             </span>
             {onToggleExpand && (
@@ -279,7 +403,7 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
         <canvas
           ref={canvasRef}
           width={290}
-          height={150}
+          height={145}
           onClick={handleCanvasClick}
           data-testid="mobius-2d-canvas-compact"
           aria-label={t.stage.atlasTitle}
@@ -293,7 +417,9 @@ export const ParameterSpace2D: React.FC<ParameterSpace2DProps> = ({
     <div className="bg-[#0d121b]/95 border border-slate-700 rounded-xl p-4 shadow-2xl space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-white">{t.stage.atlasTitle} [0, 2π] × [-1, 1]</h3>
+          <h3 className="text-sm font-semibold text-white">
+            {t.stage.atlasTitle} [0, 2π] × [-1, 1]
+          </h3>
           <p className="text-xs text-slate-400">{t.stage.atlasAxisHint}</p>
         </div>
         <div className="flex items-center gap-2">

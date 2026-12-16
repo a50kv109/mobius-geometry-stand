@@ -28,6 +28,10 @@ import {
 import { useI18n } from '../locales/i18n';
 import type { SliceConfig } from './ParameterRail';
 import { VerificationPanel } from './VerificationPanel';
+import { ElementInspectorPanel } from './ElementInspectorPanel';
+import type { MaterialFaceId } from '../mmgv/types';
+import type { VisualFaceHighlight, VisualGeometryBundle } from '../mmgv/visualGeometry';
+import { getStage5Labels } from '../mmgv/visualLabels';
 import {
   Activity,
   ChevronDown,
@@ -37,6 +41,7 @@ import {
   FileText,
   GitCompare,
   Layers,
+  Microscope,
   Network,
   RotateCw,
   Scissors,
@@ -51,6 +56,7 @@ export type ConsoleTabId =
   | 'holonomy'
   | 'sections'
   | 'discrete'
+  | 'inspector'
   | 'verification'
   | 'passport';
 
@@ -65,6 +71,9 @@ interface AnalysisConsoleProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onOpenPassportModal: () => void;
+  visualBundle: VisualGeometryBundle | null;
+  faceHighlight: VisualFaceHighlight | null;
+  onSelectMaterialFaceId: (faceId: MaterialFaceId) => void;
 }
 
 const SvgProfileChart: React.FC<{
@@ -286,8 +295,12 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
   isCollapsed,
   onToggleCollapse,
   onOpenPassportModal,
+  visualBundle,
+  faceHighlight,
+  onSelectMaterialFaceId,
 }) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const s5 = getStage5Labels(locale);
   const {
     params,
     stats,
@@ -370,6 +383,7 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
     { id: 'holonomy', label: t.tabs.holonomy, icon: <RotateCw className="w-3.5 h-3.5" /> },
     { id: 'sections', label: t.tabs.sections, icon: <Scissors className="w-3.5 h-3.5" /> },
     { id: 'discrete', label: t.tabs.discrete, icon: <GitCompare className="w-3.5 h-3.5" /> },
+    { id: 'inspector', label: s5.inspector.tabLabel, icon: <Microscope className="w-3.5 h-3.5" /> },
     { id: 'verification', label: t.tabs.verification, icon: <ShieldCheck className="w-3.5 h-3.5" /> },
     { id: 'passport', label: t.tabs.passport, icon: <FileText className="w-3.5 h-3.5" /> },
   ];
@@ -452,6 +466,14 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                   <div className="bg-[#121926] border border-slate-800 rounded-xl p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-950/70 text-sky-200 border border-sky-500/40">
+                            CANONICAL_REFERENCE (R2.1)
+                          </span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/70 text-emerald-200 border border-emerald-500/40">
+                            ACTIVE_SPATIAL_STATE
+                          </span>
+                        </div>
                         <h3 className="text-sm font-semibold text-white">{t.console.geometry.globalTitle}</h3>
                         <p className="text-xs text-slate-400">
                           {t.console.geometry.globalSubtitle} ({canonicalState.identity.semanticId})
@@ -1051,6 +1073,15 @@ export const AnalysisConsole: React.FC<AnalysisConsoleProps> = ({
                     </div>
                   </div>
                 </div>
+              )}
+
+              {/* TAB 6B: ELEMENT INSPECTOR (STAGE 5) */}
+              {activeTab === 'inspector' && (
+                <ElementInspectorPanel
+                  visualBundle={visualBundle}
+                  faceHighlight={faceHighlight}
+                  onSelectMaterialFaceId={onSelectMaterialFaceId}
+                />
               )}
 
               {/* TAB 7: VERIFICATION SUITE */}

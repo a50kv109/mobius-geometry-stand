@@ -7,6 +7,7 @@ import React from 'react';
 import type { GeometryState, MobiusCanonicalState } from '../types';
 import { SUPPORTED_LOCALES, type LocaleCode } from '../locales';
 import { useI18n } from '../locales/i18n';
+import { getStage5Labels } from '../mmgv/visualLabels';
 import {
   AlertTriangle,
   BookOpen,
@@ -14,9 +15,13 @@ import {
   FileText,
   Info,
   Layers,
+  Maximize2,
+  Minimize2,
+  PanelLeftClose,
+  PanelLeftOpen,
   RotateCcw,
   RotateCw,
-  SlidersHorizontal,
+  Scan,
   XCircle,
 } from 'lucide-react';
 
@@ -29,8 +34,12 @@ interface NavbarProps {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  isRailOpenMobile: boolean;
-  onToggleRailMobile: () => void;
+  isRailOpen: boolean;
+  onToggleRail: () => void;
+  isFocus3D: boolean;
+  onToggleFocus3D: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -42,10 +51,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   canRedo,
   onUndo,
   onRedo,
-  isRailOpenMobile,
-  onToggleRailMobile,
+  isRailOpen,
+  onToggleRail,
+  isFocus3D,
+  onToggleFocus3D,
+  isFullscreen,
+  onToggleFullscreen,
 }) => {
   const { locale, setLocale, t } = useI18n();
+  const s5 = getStage5Labels(locale);
   const {
     params,
     inputValidation,
@@ -104,12 +118,23 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={onToggleRailMobile}
-              aria-expanded={isRailOpenMobile}
-              aria-label={t.nav.railToggle}
-              className="lg:hidden p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-200 hover:bg-slate-800"
+              data-testid="toggle-rail-btn"
+              onClick={onToggleRail}
+              aria-expanded={isRailOpen}
+              aria-label={isRailOpen ? s5.controls.collapseRail : s5.controls.expandRail}
+              title={isRailOpen ? s5.controls.collapseRail : s5.controls.expandRail}
+              className={`px-2 py-1.5 rounded border text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 ${
+                isRailOpen
+                  ? 'bg-sky-950/60 border-sky-500/50 text-sky-200 hover:bg-sky-900/60'
+                  : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
+              }`}
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              {isRailOpen ? (
+                <PanelLeftClose className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <PanelLeftOpen className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="hidden md:inline whitespace-nowrap">{s5.controls.toggleParameters}</span>
             </button>
 
             <div className="w-8 h-8 rounded bg-sky-600/20 border border-sky-500/40 flex items-center justify-center shrink-0">
@@ -197,7 +222,45 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="px-2 sm:px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-100 text-xs font-medium rounded border border-slate-700 transition-colors flex items-center gap-1.5 whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-              <span>{t.nav.specs}</span>
+              <span className="hidden sm:inline">{t.nav.specs}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="focus-3d-btn"
+              aria-pressed={isFocus3D}
+              onClick={onToggleFocus3D}
+              title={isFocus3D ? s5.controls.focus3dExit : s5.controls.focus3dEnter}
+              className={`px-2 py-1.5 rounded border text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                isFocus3D
+                  ? 'bg-sky-600 border-sky-500 text-white'
+                  : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
+              }`}
+            >
+              <Scan className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">
+                {isFocus3D ? s5.controls.focus3dExit : s5.controls.focus3dEnter}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="fullscreen-btn"
+              aria-pressed={isFullscreen}
+              onClick={onToggleFullscreen}
+              aria-label={isFullscreen ? s5.controls.fullscreenExit : s5.controls.fullscreenEnter}
+              title={isFullscreen ? s5.controls.fullscreenExit : s5.controls.fullscreenEnter}
+              className={`p-1.5 rounded border text-xs transition-colors shrink-0 ${
+                isFullscreen
+                  ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200 hover:bg-emerald-900/60'
+                  : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
+              }`}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
             </button>
 
             {/* EN | RU | UK Language Switcher */}

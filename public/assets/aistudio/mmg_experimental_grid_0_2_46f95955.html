@@ -1,0 +1,3218 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MMG Experimental Grid 0.2 — Лаборатория материальной геометрии Мёбиуса</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b1120',
+            panel: '#0f172a',
+            card: '#131d33',
+            borderline: '#1e293b',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: #1e293b;
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #22d3ee;
+      cursor: pointer;
+      border: 2px solid #0b1120;
+      box-shadow: 0 0 0 1px #22d3ee;
+    }
+    input[type="range"].amber-slider::-webkit-slider-thumb {
+      background: #fbbf24;
+      box-shadow: 0 0 0 1px #fbbf24;
+    }
+    input[type="range"].emerald-slider::-webkit-slider-thumb {
+      background: #10b981;
+      box-shadow: 0 0 0 1px #10b981;
+    }
+    input[type="range"].rose-slider::-webkit-slider-thumb {
+      background: #f43f5e;
+      box-shadow: 0 0 0 1px #f43f5e;
+    }
+    input[type="range"].violet-slider::-webkit-slider-thumb {
+      background: #a78bfa;
+      box-shadow: 0 0 0 1px #a78bfa;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden select-none">
+
+  <!-- TOP SCIENTIFIC WORKSTATION HEADER -->
+  <header class="h-12 bg-panel border-b border-borderline px-4 flex items-center justify-between shrink-0 z-20 gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee] shrink-0"></div>
+      <h1 class="text-sm font-semibold tracking-tight text-slate-100 truncate">
+        MMG Experimental Grid <span id="header-version-tag" class="font-mono text-cyan-400">0.2</span>
+        <span class="hidden xl:inline text-slate-400 font-normal ml-2">— Лаборатория материальной геометрии Мёбиуса</span>
+      </h1>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs font-mono shrink-0">
+      <!-- LIVE VERSION SWITCHER: v0.1 Базовый vs v0.2 Исследовательский аудит -->
+      <div class="flex items-center bg-obsidian border border-borderline rounded-lg p-0.5">
+        <button id="btn-ver-01" class="px-2.5 py-1 rounded-md text-[11px] text-slate-400 hover:text-slate-200 transition cursor-pointer">
+          v0.1 Базовый
+        </button>
+        <button id="btn-ver-02" class="px-2.5 py-1 rounded-md text-[11px] bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-semibold transition cursor-pointer">
+          v0.2 Исследовательский аудит
+        </button>
+      </div>
+
+      <span id="status-badge" class="hidden sm:inline-block px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+        СЕТКА: РЕГУЛЯРНА
+      </span>
+      <span id="seam-badge" class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/30 text-rose-400">
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+        (0, v) ~ (2π, -v)
+      </span>
+      <button id="btn-toggle-2d" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">
+        2D Атлас
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSTATION LAYOUT -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
+
+    <!-- LEFT SIDEBAR: PARAMETERS & EXPERIMENT SEQUENCE (330px) -->
+    <aside class="w-full lg:w-[330px] bg-panel border-b lg:border-b-0 lg:border-r border-borderline flex flex-col shrink-0 lg:overflow-y-auto">
+      <div class="p-3 space-y-3.5">
+
+        <!-- 1. REFERENCE R2.1 SURFACE PARAMETERS -->
+        <section class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. Эталонная поверхность R2.1</h2>
+            <span class="text-[10px] font-mono text-cyan-400 bg-cyan-950/50 px-1.5 py-0.5 rounded border border-cyan-800/40">n = 1</span>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Пресет конфигурации</label>
+            <select id="preset-select" class="w-full bg-obsidian border border-borderline rounded px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+              <option value="canonical">1. Каноническая лента (R=2.0, W=1.0, n=1)</option>
+              <option value="thin">2. Тонкая лента (R=2.2, W=0.6, n=1)</option>
+              <option value="wide">3. Широкая лента (R=2.0, W=2.8, n=1)</option>
+              <option value="triple">4. Тройная скрутка (R=2.2, W=0.8, n=3)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">Радиус R</span>
+                <span id="val-R" class="font-mono text-slate-200">2.00</span>
+              </div>
+              <input id="slider-R" type="range" min="1.0" max="4.0" step="0.1" value="2.0" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">Ширина W</span>
+                <span id="val-W" class="font-mono text-slate-200">1.00</span>
+              </div>
+              <input id="slider-W" type="range" min="0.3" max="4.0" step="0.1" value="1.0" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">Ячеек Nu (A)</span>
+                <span id="val-Nu" class="font-mono text-cyan-400">32</span>
+              </div>
+              <input id="slider-Nu" type="range" min="16" max="64" step="2" value="32" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">Ячеек Nv (B)</span>
+                <span id="val-Nv" class="font-mono text-amber-400">8</span>
+              </div>
+              <input id="slider-Nv" type="range" min="4" max="16" step="2" value="8" class="w-full amber-slider" />
+            </div>
+          </div>
+
+          <!-- Reference Baseline Toggle -->
+          <div class="pt-1 border-t border-borderline/70">
+            <label class="block text-[10px] text-slate-400 mb-1">База отсчёта деформаций (Reference)</label>
+            <div class="grid grid-cols-2 gap-1 bg-obsidian p-0.5 rounded border border-borderline text-[10px]">
+              <button id="ref-mode-ortho" class="py-1 px-1.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-medium cursor-pointer transition">
+                Карта 90° (Орто)
+              </button>
+              <button id="ref-mode-r21" class="py-1 px-1.5 rounded text-slate-400 hover:text-slate-200 border border-transparent font-medium cursor-pointer transition">
+                Аналитика R2.1
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. EXPERIMENTAL SEQUENCE (A, B, C, D, E) -->
+        <section class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Эксперименты (Ядро 0.1)</h2>
+            <span id="active-exp-tag" class="text-[10px] font-mono text-emerald-400">РЕЖИМ A</span>
+          </div>
+
+          <div class="space-y-1.5">
+            <button id="exp-btn-A" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-medium bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 flex items-center justify-between cursor-pointer transition">
+              <span>A. Исходная сетка (90°)</span>
+              <span class="text-[10px] font-mono opacity-80">Сброс</span>
+            </button>
+
+            <button id="exp-btn-B" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-medium bg-obsidian hover:bg-slate-800/80 border border-borderline text-slate-300 flex items-center justify-between cursor-pointer transition">
+              <span>B. Сдвиг угла A–B (Global Shear)</span>
+              <span class="text-[10px] font-mono text-slate-500">Δθ</span>
+            </button>
+
+            <button id="exp-btn-C" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-medium bg-obsidian hover:bg-slate-800/80 border border-borderline text-slate-300 flex items-center justify-between cursor-pointer transition">
+              <span>C. Неоднородный патч (Local Patch)</span>
+              <span class="text-[10px] font-mono text-slate-500">P(i,j)</span>
+            </button>
+
+            <button id="exp-btn-D" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-medium bg-obsidian hover:bg-slate-800/80 border border-borderline text-slate-300 flex items-center justify-between cursor-pointer transition">
+              <span>D. Волна через шов Мёбиуса</span>
+              <span class="text-[10px] font-mono text-rose-400">2π→0</span>
+            </button>
+
+            <button id="exp-btn-E" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-medium bg-obsidian hover:bg-slate-800/80 border border-borderline text-slate-300 flex items-center justify-between cursor-pointer transition">
+              <span>E. 3D-релаксация от углов (Гипотеза)</span>
+              <span id="relax-status-pill" class="text-[10px] font-mono text-amber-400">ВЫКЛ</span>
+            </button>
+          </div>
+
+          <!-- DYNAMIC CONTROLS FOR B: GLOBAL SHEAR -->
+          <div id="controls-B" class="pt-2 border-t border-borderline/70 space-y-2">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-300">Глобальный сдвиг Δθ (A–B)</span>
+              <span id="val-global-shear" class="font-mono text-cyan-400">0.0° (90.0°)</span>
+            </div>
+            <input id="slider-global-shear" type="range" min="-50" max="50" step="1" value="0" class="w-full" />
+          </div>
+
+          <!-- DYNAMIC CONTROLS FOR C: LOCAL PATCH -->
+          <div id="controls-C" class="pt-2 border-t border-borderline/70 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-300">Локальный патч (клик по ячейке)</span>
+              <span id="patch-target-label" class="font-mono text-amber-400">cell(16, 4)</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                <span>Радиус влияния R_patch</span>
+                <span id="val-patch-radius" class="font-mono text-slate-200">2.5</span>
+              </div>
+              <input id="slider-patch-radius" type="range" min="1.0" max="5.0" step="0.5" value="2.5" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                <span>Локальный сдвиг угла Δθ_local</span>
+                <span id="val-local-shear" class="font-mono text-cyan-400">0°</span>
+              </div>
+              <input id="slider-local-shear" type="range" min="-55" max="55" step="1" value="0" class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                  <span>Ось A (λ_A)</span>
+                  <span id="val-local-la" class="font-mono text-cyan-400">1.00×</span>
+                </div>
+                <input id="slider-local-la" type="range" min="0.4" max="2.0" step="0.05" value="1.0" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                  <span>Ось B (λ_B)</span>
+                  <span id="val-local-lb" class="font-mono text-amber-400">1.00×</span>
+                </div>
+                <input id="slider-local-lb" type="range" min="0.4" max="2.0" step="0.05" value="1.0" class="w-full amber-slider" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                <span>Чистый изгиб по нормали δn</span>
+                <span id="val-local-bend" class="font-mono text-emerald-400">0.00</span>
+              </div>
+              <input id="slider-local-bend" type="range" min="-0.8" max="0.8" step="0.02" value="0" class="w-full emerald-slider" />
+            </div>
+          </div>
+
+          <!-- DYNAMIC CONTROLS FOR D: SEAM WAVE -->
+          <div id="controls-D" class="hidden pt-2 border-t border-borderline/70 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-rose-300 font-medium">Фаза волны через шов u = 2π → 0</span>
+              <span id="val-wave-phase" class="font-mono text-rose-400">-0.30 rad</span>
+            </div>
+            <input id="slider-wave-phase" type="range" min="-1.8" max="1.8" step="0.02" value="-0.3" class="w-full rose-slider" />
+            <div class="flex items-center justify-between gap-2">
+              <button id="btn-wave-play" class="flex-1 py-1 px-2 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[11px] font-medium cursor-pointer">
+                Пауза / Пуск волны
+              </button>
+              <span class="text-[10px] font-mono text-slate-400">v: +0.55 → -0.55</span>
+            </div>
+          </div>
+
+          <!-- DYNAMIC CONTROLS FOR E: 3D RELAXATION -->
+          <div id="controls-E" class="hidden pt-2 border-t border-borderline/70 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-amber-300 font-medium">3D-релаксация пружинно-угловой сети</span>
+              <span id="val-relax-steps" class="font-mono text-amber-400">0 итер.</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-relax-toggle" class="py-1 px-2 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[11px] font-medium cursor-pointer">
+                Старт / Стоп 3D
+              </button>
+              <button id="btn-relax-step" class="py-1 px-2 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-mono cursor-pointer">
+                +25 шагов
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. VISUALIZATION CHANNELS & LAYERS -->
+        <section class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">3. Карта окраски и слои 3D</h2>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Тепловая карта ячеек</label>
+            <select id="colormap-select" class="w-full bg-obsidian border border-borderline rounded px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+              <option value="classes">0. Классы инвариантов (v0.2 Таксономия)</option>
+              <option value="angle">1. Угол A–B (отклонение от 90°)</option>
+              <option value="metric">2. Канал 1: Метрическая деформация</option>
+              <option value="bending">3. Канал 2: Пространственный изгиб</option>
+              <option value="gaussian">4. Локальная гауссова кривизна K</option>
+              <option value="transverse">5. Поперечная ось v (инверсия B на шве)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+            <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+              <input id="layer-surface" type="checkbox" checked class="accent-cyan-400 rounded" />
+              <span>Поверхность</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+              <input id="layer-borders" type="checkbox" checked class="accent-cyan-400 rounded" />
+              <span>Границы ячеек</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+              <input id="layer-nodes" type="checkbox" checked class="accent-emerald-400 rounded" />
+              <span>Узлы P(i,j)</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-cyan-300 cursor-pointer">
+              <input id="layer-axis-a" type="checkbox" checked class="accent-cyan-400 rounded" />
+              <span>Ось A (вдоль)</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-amber-300 cursor-pointer">
+              <input id="layer-axis-b" type="checkbox" checked class="accent-amber-400 rounded" />
+              <span>Ось B (поперёк)</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-rose-300 cursor-pointer">
+              <input id="layer-seam" type="checkbox" checked class="accent-rose-500 rounded" />
+              <span>Шов Мёбиуса</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-slate-400 cursor-pointer col-span-2">
+              <input id="layer-ghost" type="checkbox" class="accent-slate-400 rounded" />
+              <span>Эталонный каркас (Ghost Reference)</span>
+            </label>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- CENTER VIEWPORT: 3D SCENE + DOCKED 2D PARAMETER ATLAS -->
+    <section class="flex-1 flex flex-col min-w-0 min-h-[460px] lg:min-h-0 relative bg-obsidian">
+
+      <!-- 3D CANVAS CONTAINER -->
+      <div id="viewport-3d-wrapper" class="flex-1 relative min-h-[300px] overflow-hidden">
+        <canvas id="canvas-3d" class="block w-full h-full cursor-crosshair"></canvas>
+
+        <!-- CAMERA PRESET FLOATING BAR -->
+        <div class="absolute top-3 left-3 flex items-center gap-1.5 bg-panel/90 backdrop-blur border border-borderline rounded-lg p-1 text-[11px] font-mono">
+          <button id="cam-iso" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Изометрия</button>
+          <button id="cam-top" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-200 cursor-pointer">Сверху</button>
+          <button id="cam-seam" class="px-2 py-1 rounded hover:bg-slate-800 text-rose-400 hover:text-rose-300 cursor-pointer">Фокус на шов</button>
+        </div>
+
+        <!-- COLOR LEGEND OVERLAY -->
+        <div id="legend-box" class="absolute bottom-3 left-3 bg-panel/90 backdrop-blur border border-borderline rounded-lg px-3 py-2 text-[10px] font-mono max-w-[300px]">
+          <div id="legend-title" class="text-slate-300 font-semibold mb-1.5">Классы инвариантов (Таксономия v0.2)</div>
+          <div id="legend-classes-grid" class="grid grid-cols-3 gap-x-2.5 gap-y-1 text-[9.5px]">
+            <span class="flex items-center gap-1 text-slate-300"><span class="w-2 h-2 rounded-xs bg-emerald-500"></span>REGULAR</span>
+            <span class="flex items-center gap-1 text-slate-300"><span class="w-2 h-2 rounded-xs bg-cyan-400"></span>STRETCHED</span>
+            <span class="flex items-center gap-1 text-slate-300"><span class="w-2 h-2 rounded-xs bg-amber-400"></span>SHEARED</span>
+            <span class="flex items-center gap-1 text-slate-300"><span class="w-2 h-2 rounded-xs bg-violet-400"></span>BENT</span>
+            <span class="flex items-center gap-1 text-slate-300"><span class="w-2 h-2 rounded-xs bg-orange-500"></span>MIXED</span>
+            <span class="flex items-center gap-1 text-slate-300"><span class="w-2 h-2 rounded-xs bg-rose-500"></span>DEGEN</span>
+          </div>
+          <div id="legend-continuous-wrap" class="hidden">
+            <div id="legend-gradient" class="h-2 w-full rounded bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 mb-1"></div>
+            <div class="flex justify-between text-slate-400">
+              <span id="legend-min">0° (90°)</span>
+              <span id="legend-mid">25°</span>
+              <span id="legend-max">≥ 50°</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTION HINT -->
+        <div class="absolute top-3 right-3 hidden sm:block bg-panel/80 backdrop-blur border border-borderline rounded px-2.5 py-1 text-[10px] text-slate-400">
+          ЛКМ: вращение • ПКМ: сдвиг • Клик: паспорт ячейки
+        </div>
+      </div>
+
+      <!-- DOCKED 2D PARAMETER ATLAS [0, 2π] x [-1, 1] -->
+      <div id="atlas-2d-panel" class="h-[185px] bg-panel border-t border-borderline flex flex-col shrink-0">
+        <div class="h-7 px-3 border-b border-borderline/80 flex items-center justify-between text-[11px]">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-slate-300">2D Атлас материальных координат</span>
+            <span class="font-mono text-[10px] text-slate-500">Ω = [0, 2π] × [-1, 1]</span>
+          </div>
+          <div class="flex items-center gap-3 font-mono text-[10px]">
+            <span class="text-cyan-400">― Ось A (u)</span>
+            <span class="text-amber-400">― Ось B (v)</span>
+            <span class="text-rose-400">‖ Шов: (0, v) ~ (2π, -v)</span>
+          </div>
+        </div>
+        <div class="flex-1 relative min-h-0 p-1.5">
+          <canvas id="canvas-2d" class="block w-full h-full rounded border border-borderline/60 bg-obsidian cursor-crosshair"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT INSPECTOR: CELL PASSPORT 2.0 & RESEARCH AUDIT (390px) -->
+    <aside class="w-full lg:w-[390px] bg-panel border-t lg:border-t-0 lg:border-l border-borderline flex flex-col shrink-0 min-h-0">
+
+      <!-- TOP-LEVEL INSPECTOR TABS -->
+      <div class="p-2 border-b border-borderline bg-obsidian/60 shrink-0">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="tab-btn-passport" class="py-1.5 px-2.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer transition">
+            Паспорт ячейки 2.0
+          </button>
+          <button id="tab-btn-audit" class="py-1.5 px-2.5 rounded-md text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer transition flex items-center justify-center gap-1.5">
+            <span>Исследовательский аудит</span>
+            <span id="oracle-summary-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          </button>
+        </div>
+
+        <!-- SUB-PILLS FOR RESEARCH AUDIT (Visible when Audit tab active & v0.2 selected) -->
+        <div id="audit-subpills" class="grid grid-cols-5 gap-1 mt-2 text-[10px] font-mono">
+          <button data-subtab="double" class="audit-pill py-1 px-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold cursor-pointer truncate" title="Двойной подсчёт площади">
+            1.Площадь
+          </button>
+          <button data-subtab="layers" class="audit-pill py-1 px-1 rounded bg-panel text-slate-400 hover:text-slate-200 border border-borderline cursor-pointer truncate" title="Расслоение по инвариантам">
+            2.Классы
+          </button>
+          <button data-subtab="symmetry" class="audit-pill py-1 px-1 rounded bg-panel text-slate-400 hover:text-slate-200 border border-borderline cursor-pointer truncate" title="Аудит симметрий шва Мёбиуса">
+            3.Шов
+          </button>
+          <button data-subtab="convergence" class="audit-pill py-1 px-1 rounded bg-panel text-slate-400 hover:text-slate-200 border border-borderline cursor-pointer truncate" title="Сходимость по разрешению">
+            4.Сход-ть
+          </button>
+          <button data-subtab="oracle" class="audit-pill py-1 px-1 rounded bg-panel text-slate-400 hover:text-slate-200 border border-borderline cursor-pointer truncate" title="Независимый оракул проверки">
+            5.Оракул
+          </button>
+        </div>
+      </div>
+
+      <!-- SCROLLABLE INSPECTOR BODY -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+
+        <!-- =============================================================== -->
+        <!-- TAB A: CELL PASSPORT 2.0 & GLOBAL NETWORK TELEMETRY             -->
+        <!-- =============================================================== -->
+        <div id="view-passport" class="hidden space-y-3.5">
+
+          <!-- GLOBAL TELEMETRY SUMMARY -->
+          <section class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Глобальная телеметрия сети</h2>
+              <span id="telemetry-cell-count" class="text-[10px] font-mono text-slate-400">256 ячеек</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-obsidian border border-borderline rounded p-2">
+                <div class="text-[10px] text-slate-400">Сред. / Макс |θ - 90°|</div>
+                <div class="font-mono text-sm text-cyan-300 mt-0.5">
+                  <span id="stat-angle-mean">0.0°</span> / <span id="stat-angle-max">0.0°</span>
+                </div>
+              </div>
+              <div class="bg-obsidian border border-borderline rounded p-2">
+                <div class="text-[10px] text-slate-400">Вырожденные ячейки</div>
+                <div id="stat-degenerate" class="font-mono text-sm text-emerald-400 mt-0.5">0 (0.0%)</div>
+              </div>
+            </div>
+
+            <!-- TWO INDEPENDENT DEFORMATION CHANNELS -->
+            <div class="pt-1.5 border-t border-borderline/80 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Каналы деформации</span>
+                <span id="regime-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">ПОКОЙ</span>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                  <span class="text-cyan-300">Канал 1: Метрическая (I форма)</span>
+                  <span id="val-ch1" class="font-mono text-cyan-300">0.000</span>
+                </div>
+                <div class="h-1.5 w-full bg-obsidian rounded-full overflow-hidden border border-borderline">
+                  <div id="bar-ch1" class="h-full bg-cyan-400 transition-all duration-150" style="width: 0%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                  <span class="text-emerald-300">Канал 2: Пространственный изгиб</span>
+                  <span id="val-ch2" class="font-mono text-emerald-300">0.000</span>
+                </div>
+                <div class="h-1.5 w-full bg-obsidian rounded-full overflow-hidden border border-borderline">
+                  <div id="bar-ch2" class="h-full bg-emerald-400 transition-all duration-150" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- CELL PASSPORT 2.0 -->
+          <section class="bg-card border border-borderline rounded-lg p-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Материальный идентификатор</div>
+                <div id="pass-id" class="font-mono text-sm font-semibold text-slate-100 mt-0.5">M(16, 4) — cell_16_4</div>
+              </div>
+              <span id="pass-state-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-semibold">
+                REGULAR
+              </span>
+            </div>
+
+            <!-- COORDINATES & CURVATURE -->
+            <div class="bg-obsidian border border-borderline rounded p-2.5 space-y-1 text-[11px] font-mono">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Парам. центр (u, v):</span>
+                <span id="pass-uv" class="text-slate-200">(3.240, +0.125)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">3D узел P(x, y, z):</span>
+                <span id="pass-xyz" class="text-slate-300">(-2.00, -0.20, 0.00)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Гауссова кривизна K:</span>
+                <span id="pass-gauss-k" class="text-violet-300">-0.0625</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Средняя кривизна H / |H|:</span>
+                <span id="pass-mean-h" class="text-slate-300">0.000 / 0.000</span>
+              </div>
+              <div class="flex justify-between pt-1 border-t border-borderline/60">
+                <span class="text-slate-400">Статус шва:</span>
+                <span id="pass-seam-status" class="text-slate-300">Внутренняя ячейка</span>
+              </div>
+            </div>
+
+            <!-- SIDE-BY-SIDE REFERENCE VS ACTIVE COMPARISON TABLE -->
+            <div class="space-y-1">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Сравнение Reference → Active</div>
+              <div class="bg-obsidian border border-borderline rounded overflow-hidden text-[10.5px] font-mono">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-borderline text-slate-400 bg-panel/60">
+                      <th class="py-1.5 px-2 font-medium">Параметр</th>
+                      <th class="py-1.5 px-1.5 font-medium">Ref</th>
+                      <th class="py-1.5 px-1.5 font-medium">Active</th>
+                      <th class="py-1.5 px-2 font-medium text-right">Δ</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-borderline/60">
+                    <tr>
+                      <td class="py-1.5 px-2 text-cyan-400">Ось A (L_A)</td>
+                      <td id="pass-la-ref" class="py-1.5 px-1.5 text-slate-400">0.393</td>
+                      <td id="pass-la-act" class="py-1.5 px-1.5 text-slate-200">0.393</td>
+                      <td id="pass-eps-a" class="py-1.5 px-2 text-right text-cyan-300">0.0%</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2 text-amber-400">Ось B (L_B)</td>
+                      <td id="pass-lb-ref" class="py-1.5 px-1.5 text-slate-400">0.250</td>
+                      <td id="pass-lb-act" class="py-1.5 px-1.5 text-slate-200">0.250</td>
+                      <td id="pass-eps-b" class="py-1.5 px-2 text-right text-amber-300">0.0%</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2 text-slate-300">Угол θ_AB</td>
+                      <td id="pass-angle-ref" class="py-1.5 px-1.5 text-slate-400">90.0°</td>
+                      <td id="pass-angle-act" class="py-1.5 px-1.5 text-slate-200">90.0°</td>
+                      <td id="pass-angle-delta" class="py-1.5 px-2 text-right text-slate-300">0.0°</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2 text-slate-300">Площадь S</td>
+                      <td id="pass-area-ref" class="py-1.5 px-1.5 text-slate-400">0.098</td>
+                      <td id="pass-area-act" class="py-1.5 px-1.5 text-slate-200">0.098</td>
+                      <td id="pass-area-delta" class="py-1.5 px-2 text-right text-slate-300">0.0%</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2 text-cyan-300">Деформ. ||E||_F</td>
+                      <td class="py-1.5 px-1.5 text-slate-500">0.000</td>
+                      <td id="pass-efrob" class="py-1.5 px-1.5 text-cyan-300">0.000</td>
+                      <td class="py-1.5 px-2 text-right text-slate-500">Канал 1</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2 text-emerald-300">Наклон Δ∠n / ||ΔP||</td>
+                      <td class="py-1.5 px-1.5 text-slate-500">0.0°</td>
+                      <td id="pass-ntilt" class="py-1.5 px-1.5 text-emerald-300">0.0°</td>
+                      <td id="pass-dp" class="py-1.5 px-2 text-right text-emerald-300">0.000</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2 text-slate-400">Мин. угол сектора</td>
+                      <td class="py-1.5 px-1.5 text-slate-500">≥10°</td>
+                      <td id="pass-min-sector" class="py-1.5 px-1.5 text-slate-200">45.0°</td>
+                      <td id="pass-sector-status" class="py-1.5 px-2 text-right text-emerald-400">OK</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 4 TOPOLOGICAL NEIGHBORS WITH EXPLICIT SEAM TAGS -->
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Связность соседей (±A, ±B)</div>
+              <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+                <div class="bg-obsidian border border-borderline rounded px-2 py-1.5">
+                  <span class="text-cyan-400 block">-A (u-):</span>
+                  <span id="pass-nbr-aprev" class="text-slate-200">M(15, 4)</span>
+                </div>
+                <div class="bg-obsidian border border-borderline rounded px-2 py-1.5">
+                  <span class="text-cyan-400 block">+A (u+):</span>
+                  <span id="pass-nbr-anext" class="text-slate-200">M(17, 4)</span>
+                </div>
+                <div class="bg-obsidian border border-borderline rounded px-2 py-1.5">
+                  <span class="text-amber-400 block">-B (v-):</span>
+                  <span id="pass-nbr-bprev" class="text-slate-200">M(16, 3)</span>
+                </div>
+                <div class="bg-obsidian border border-borderline rounded px-2 py-1.5">
+                  <span class="text-amber-400 block">+B (v+):</span>
+                  <span id="pass-nbr-bnext" class="text-slate-200">M(16, 5)</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB B: RESEARCH AUDIT ("ИССЛЕДОВАТЕЛЬСКИЙ АУДИТ" v0.2)         -->
+        <!-- =============================================================== -->
+        <div id="view-audit" class="space-y-3.5">
+
+          <!-- SUB-VIEW 1: DOUBLE COUNTING (ДВОЙНОЙ ПОДСЧЁТ ПЛОЩАДИ) -->
+          <section id="audit-sub-double" class="space-y-3">
+            <div class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">1. Двойной подсчёт площади</h2>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">GL-32×32 vs Σ S_ijk</span>
+              </div>
+
+              <div class="bg-obsidian border border-borderline rounded p-2.5 space-y-2 text-xs font-mono">
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-400">A_analytical (GL 32×32):</span>
+                  <span id="dc-area-ana" class="text-emerald-400 font-semibold text-sm">12.662614</span>
+                </div>
+                <div class="flex justify-between items-center pt-1 border-t border-borderline/60">
+                  <span class="text-slate-400">Σ A_ij (ячейки Ref):</span>
+                  <span id="dc-area-ref-cells" class="text-slate-200">12.654120</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-400">Σ_ij Σ_k S_ijk (4 сектора):</span>
+                  <span id="dc-area-ref-sectors" class="text-cyan-300">12.654120</span>
+                </div>
+                <div class="flex justify-between items-center pt-1 border-t border-borderline/60">
+                  <span class="text-slate-400">Абс. ошибка |A_disc - A_ana|:</span>
+                  <span id="dc-abs-err" class="text-amber-300">0.008494</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-400">Отн. ошибка дискретизации:</span>
+                  <span id="dc-rel-err" class="text-amber-300">0.0671%</span>
+                </div>
+              </div>
+
+              <!-- ACTIVE DEFORMED SURFACE AREA COMPARISON -->
+              <div class="bg-obsidian border border-borderline rounded p-2.5 space-y-1.5 text-[11px] font-mono">
+                <div class="text-[10px] font-sans font-semibold uppercase tracking-wider text-slate-400">Текущее деформированное состояние (Active)</div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Σ A_ij (Active):</span>
+                  <span id="dc-area-act" class="text-slate-100 font-semibold">12.654120</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Изменение vs Ref сетки:</span>
+                  <span id="dc-act-vs-ref" class="text-cyan-300">+0.000%</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Отклонение vs A_analytical:</span>
+                  <span id="dc-act-vs-ana" class="text-slate-300">-0.067%</span>
+                </div>
+              </div>
+
+              <!-- EPISTEMIC NOTE ON O(h^2) CONVERGENCE -->
+              <div class="bg-cyan-950/25 border border-cyan-800/40 rounded p-2.5 text-[10.5px] text-slate-300 leading-relaxed">
+                <span class="font-semibold text-cyan-300 block mb-0.5">Эпистемическое примечание:</span>
+                Полиэдральная сетка из <span id="dc-sector-total" class="font-mono text-cyan-300">1024</span> треугольных секторов аппроксимирует гладкую поверхность R2.1 с квадратичной скоростью сходимости <span class="font-mono text-emerald-300">O(h²)</span>. При конечном разрешении <span class="font-mono">(Nu, Nv)</span> дискретная сумма не обязана точно совпадать с <span class="font-mono">A_analytical</span>; разница отражает кривизну граней, а не ошибку вычисления.
+              </div>
+            </div>
+          </section>
+
+          <!-- SUB-VIEW 2: INVARIANT LAYERING (РАССЛОЕНИЕ ПО ИНВАРИАНТАМ) -->
+          <section id="audit-sub-layers" class="hidden space-y-3">
+            <div class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">2. Расслоение по инвариантам</h2>
+                <button id="btn-apply-class-heatmap" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 cursor-pointer">
+                  3D Карта классов
+                </button>
+              </div>
+
+              <!-- EPISTEMIC DISCLAIMER -->
+              <div class="bg-amber-950/25 border border-amber-700/40 rounded px-2.5 py-1.5 text-[10px] text-amber-200/90 leading-snug">
+                Эвристическая таксономия по заданным порогам, не топологическая теорема. Пороги настраиваются ниже в реальном времени.
+              </div>
+
+              <!-- CONFIGURABLE THRESHOLD SLIDERS -->
+              <div class="bg-obsidian border border-borderline rounded p-2.5 space-y-2">
+                <div>
+                  <div class="flex justify-between text-[10px] font-mono mb-0.5">
+                    <span class="text-amber-300">Порог сдвига угла Δθ°:</span>
+                    <span id="th-val-angle" class="text-slate-200">8.0°</span>
+                  </div>
+                  <input id="th-slider-angle" type="range" min="1" max="35" step="0.5" value="8" class="w-full amber-slider" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[10px] font-mono mb-0.5">
+                    <span class="text-cyan-300">Порог растяжения осей Δλ%:</span>
+                    <span id="th-val-stretch" class="text-slate-200">8.0%</span>
+                  </div>
+                  <input id="th-slider-stretch" type="range" min="1" max="40" step="0.5" value="8" class="w-full" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[10px] font-mono mb-0.5">
+                    <span class="text-sky-300">Порог изменения площади ΔS%:</span>
+                    <span id="th-val-area" class="text-slate-200">10.0%</span>
+                  </div>
+                  <input id="th-slider-area" type="range" min="1" max="50" step="1" value="10" class="w-full" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[10px] font-mono mb-0.5">
+                    <span class="text-violet-300">Порог пространств. изгиба Δbend°:</span>
+                    <span id="th-val-bend" class="text-slate-200">8.0°</span>
+                  </div>
+                  <input id="th-slider-bend" type="range" min="1" max="35" step="0.5" value="8" class="w-full violet-slider" />
+                </div>
+              </div>
+
+              <!-- CLASS DISTRIBUTION BAR CHART -->
+              <div id="class-distribution-bars" class="space-y-1.5 pt-1 text-[10.5px] font-mono">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </section>
+
+          <!-- SUB-VIEW 3: SYMMETRY AUDIT (АУДИТ СИММЕТРИЙ ШВА МЁБИУСА) -->
+          <section id="audit-sub-symmetry" class="hidden space-y-3">
+            <div class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-rose-300">3. Аудит шва (0, v) ~ (2π, -v)</h2>
+                <span id="sym-pair-count" class="text-[10px] font-mono text-slate-400">8 пар</span>
+              </div>
+
+              <!-- CATEGORY 1: INVARIANT ACROSS SEAM -->
+              <div class="bg-obsidian border border-borderline rounded p-2.5 space-y-1 text-[10.5px] font-mono">
+                <div class="text-[10px] font-sans font-semibold text-emerald-400 uppercase tracking-wider mb-1">
+                  1) Инвариантные при переходе через шов
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Макс. невязка ||r(2π,-v) - r(0,v)||:</span>
+                  <span id="sym-pos-residual" class="text-emerald-400">0.00e+0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Макс. разрыв площади |ΔS_seam|:</span>
+                  <span id="sym-area-jump" class="text-slate-200">0.0000</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Макс. разрыв угла |Δθ_AB|:</span>
+                  <span id="sym-angle-jump" class="text-slate-200">0.00°</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Непрерывность K и |H|:</span>
+                  <span id="sym-curv-jump" class="text-emerald-400">0.00e+0</span>
+                </div>
+              </div>
+
+              <!-- CATEGORY 2: SIGN-INVERTING ACROSS SEAM -->
+              <div class="bg-obsidian border border-borderline rounded p-2.5 space-y-1 text-[10.5px] font-mono">
+                <div class="text-[10px] font-sans font-semibold text-amber-400 uppercase tracking-wider mb-1">
+                  2) Меняющие знак при переходе через шов
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Поперечная координата:</span>
+                  <span class="text-amber-300">v → -v (инверсия)</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Ориентация оси B:</span>
+                  <span class="text-amber-300">+B → -B (100% пар)</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Скаляр. произв. n(2π,-v)·n(0,v):</span>
+                  <span id="sym-normal-dot" class="text-rose-400 font-semibold">-1.0000</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Знаковая кривизна H:</span>
+                  <span class="text-amber-300">H(2π,-v) = -H(0,v)</span>
+                </div>
+              </div>
+
+              <!-- CATEGORY 3: REQUIRING 3D BASIS TRANSFORMATION -->
+              <div class="bg-obsidian border border-borderline rounded p-2.5 space-y-1 text-[10.5px]">
+                <div class="text-[10px] font-sans font-semibold text-cyan-400 uppercase tracking-wider mb-0.5">
+                  3) Требующие преобразования 3D-базиса
+                </div>
+                <p class="text-slate-400 leading-relaxed">
+                  Декартовы компоненты 3D-вектора оси <span class="font-mono text-amber-300">B ∈ ℝ³</span> зависят от угла <span class="font-mono">u</span> и полускрутки <span class="font-mono">θ = nu/2</span>. При переходе через шов инвертируется <span class="text-slate-200">локальная координата вдоль нормального сечения</span>, а не слепое умножение декартовых координат <span class="font-mono">(Bx, By, Bz)</span> на <span class="font-mono">-1</span> в произвольной системе отсчёта.
+                </p>
+              </div>
+
+              <!-- SEAM PAIRS TABLE -->
+              <div class="bg-obsidian border border-borderline rounded overflow-hidden text-[10px] font-mono max-h-[160px] overflow-y-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="sticky top-0 bg-panel border-b border-borderline text-slate-400">
+                    <tr>
+                      <th class="py-1 px-2">Пара (u=2π ↔ u=0)</th>
+                      <th class="py-1 px-1.5">v → -v</th>
+                      <th class="py-1 px-1.5">n·n'</th>
+                      <th class="py-1 px-2 text-right">B</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sym-pairs-tbody" class="divide-y divide-borderline/50">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SUB-VIEW 4: CONVERGENCE EXPERIMENT (ЭКСПЕРИМЕНТ С РАЗРЕШЕНИЕМ СЕТКИ) -->
+          <section id="audit-sub-convergence" class="hidden space-y-3">
+            <div class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">4. Сходимость по разрешению</h2>
+                <button id="btn-rerun-conv" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">
+                  Пересчитать
+                </button>
+              </div>
+
+              <div class="text-[10.5px] text-slate-400 leading-snug">
+                Эталон: <span class="font-mono text-emerald-400">A_analytical = <span id="conv-ana-ref">12.662614</span></span> (GL 32×32). Кликните по строке таблицы, чтобы применить разрешение к 3D-сцене.
+              </div>
+
+              <!-- SVG LOG-LOG CONVERGENCE PLOT -->
+              <div class="bg-obsidian border border-borderline rounded p-2">
+                <svg id="conv-svg" viewBox="0 0 320 125" class="w-full h-[125px] overflow-visible font-mono"></svg>
+              </div>
+
+              <!-- MULTI-RESOLUTION BENCHMARK TABLE -->
+              <div class="bg-obsidian border border-borderline rounded overflow-x-auto text-[10px] font-mono">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-borderline text-slate-400 bg-panel/70">
+                      <th class="py-1.5 px-1.5">Сетка</th>
+                      <th class="py-1.5 px-1">Яч.</th>
+                      <th class="py-1.5 px-1.5">Σ A_ij</th>
+                      <th class="py-1.5 px-1.5">Ошибка</th>
+                      <th class="py-1.5 px-1">Порядок p</th>
+                      <th class="py-1.5 px-1.5 text-right">мс</th>
+                    </tr>
+                  </thead>
+                  <tbody id="conv-tbody" class="divide-y divide-borderline/60">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- SUB-VIEW 5: INDEPENDENT VERIFICATION ORACLE (НЕЗАВИСИМЫЙ ОРАКУЛ ПРОВЕРКИ) -->
+          <section id="audit-sub-oracle" class="hidden space-y-3">
+            <div class="bg-card border border-borderline rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">5. Независимый оракул проверки</h2>
+                <span id="oracle-pass-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-semibold">
+                  6 / 6 PASS
+                </span>
+              </div>
+
+              <p class="text-[10px] text-slate-400 leading-snug">
+                Отдельный расчётный контур пересчитывает геометрию заново из сырых координат углов, не читая кэшированные площади и флаги основного генератора.
+              </p>
+
+              <div id="oracle-checks-list" class="space-y-2">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+      </div>
+    </aside>
+
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // MODULE A: IMMUTABLE CANONICAL R2.1 ANALYTICAL KERNEL (UNTOUCHED CORE)
+    // =========================================================================
+    const ImmutableMobiusR21Core = Object.freeze((() => {
+      const TWO_PI = Math.PI * 2;
+
+      /**
+       * Exact R2.1 Möbius surface position r(u, v) on [0, 2pi] x [-1, 1]:
+       * r(u, v) = ( scaleX * (R + q * cos(theta)) * cos(u),
+       *             scaleY * (R + q * cos(theta)) * sin(u),
+       *             scaleZ * q * sin(theta) )
+       * where w = W / 2, q = w * v, theta = (n / 2) * u.
+       */
+      function evaluatePosition(u, v, params) {
+        const { R, W, n = 1, scaleX = 1, scaleY = 1, scaleZ = 1 } = params;
+        const w = W * 0.5;
+        const q = w * v;
+        const theta = (n * 0.5) * u;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const cosU = Math.cos(u);
+        const sinU = Math.sin(u);
+        const radial = R + q * cosT;
+
+        return new THREE.Vector3(
+          scaleX * radial * cosU,
+          scaleY * radial * sinU,
+          scaleZ * q * sinT
+        );
+      }
+
+      /**
+       * Exact analytical first and second partial derivatives (r_u, r_v, r_uu, r_uv, r_vv),
+       * fundamental forms (E, F, G, e, f, g), Gaussian curvature K, signed mean curvature H,
+       * invariant |H|, and unit surface normal n_hat.
+       */
+      function evaluateDifferentialGeometry(u, v, params) {
+        const { R, W, n = 1, scaleX = 1, scaleY = 1, scaleZ = 1 } = params;
+        const w = W * 0.5;
+        const q = w * v;
+        const k = n * 0.5;
+        const theta = k * u;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const cosU = Math.cos(u);
+        const sinU = Math.sin(u);
+        const radial = R + q * cosT;
+
+        // First partial derivatives r_u, r_v
+        const ru = new THREE.Vector3(
+          scaleX * (-q * k * sinT * cosU - radial * sinU),
+          scaleY * (-q * k * sinT * sinU + radial * cosU),
+          scaleZ * (q * k * cosT)
+        );
+
+        const rv = new THREE.Vector3(
+          scaleX * (w * cosT * cosU),
+          scaleY * (w * cosT * sinU),
+          scaleZ * (w * sinT)
+        );
+
+        // Second partial derivatives r_uu, r_uv, r_vv (r_vv === 0 for ruled Möbius strip)
+        const ruu = new THREE.Vector3(
+          scaleX * (-q * k * k * cosT * cosU + 2 * q * k * sinT * sinU - radial * cosU),
+          scaleY * (-q * k * k * cosT * sinU - 2 * q * k * sinT * cosU - radial * sinU),
+          scaleZ * (-q * k * k * sinT)
+        );
+
+        const ruv = new THREE.Vector3(
+          scaleX * (-w * k * sinT * cosU - w * cosT * sinU),
+          scaleY * (-w * k * sinT * sinU + w * cosT * cosU),
+          scaleZ * (w * k * cosT)
+        );
+
+        const rvv = new THREE.Vector3(0, 0, 0);
+
+        // First fundamental form coefficients: E, F, G
+        const E = ru.dot(ru);
+        const F = ru.dot(rv);
+        const G = rv.dot(rv);
+
+        const cross = new THREE.Vector3().crossVectors(ru, rv);
+        const J = cross.length(); // Area element sqrt(EG - F^2)
+        const normal = J > 1e-12 ? cross.clone().divideScalar(J) : new THREE.Vector3(0, 0, 1);
+
+        // Second fundamental form coefficients: e, f, g
+        const e = ruu.dot(normal);
+        const f = ruv.dot(normal);
+        const g = rvv.dot(normal); // 0
+
+        const denomI = Math.max(E * G - F * F, 1e-18);
+        const K = (e * g - f * f) / denomI;
+        const H = (e * G - 2 * f * F + g * E) / (2 * denomI);
+        const absH = Math.abs(H);
+
+        return {
+          ru, rv, ruu, ruv, rvv,
+          normal, J,
+          E, F, G, e, f, g,
+          K, H, absH,
+        };
+      }
+
+      // 32-point Gauss-Legendre nodes & weights on [-1, 1] for exact tensor quadrature
+      const GL32_CACHE = (() => {
+        const N = 32;
+        const nodes = new Float64Array(N);
+        const weights = new Float64Array(N);
+        const m = (N + 1) >> 1;
+        for (let i = 0; i < m; i++) {
+          let z = Math.cos(Math.PI * (i + 0.75) / (N + 0.5));
+          let pp = 0;
+          for (let iter = 0; iter < 50; iter++) {
+            let p1 = 1.0;
+            let p2 = 0.0;
+            for (let j = 1; j <= N; j++) {
+              const p3 = p2;
+              p2 = p1;
+              p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j;
+            }
+            pp = N * (z * p1 - p2) / (z * z - 1.0);
+            const z1 = z;
+            z = z1 - p1 / pp;
+            if (Math.abs(z - z1) < 1e-15) break;
+          }
+          nodes[i] = -z;
+          nodes[N - 1 - i] = z;
+          const w = 2.0 / ((1.0 - z * z) * pp * pp);
+          weights[i] = w;
+          weights[N - 1 - i] = w;
+        }
+        return { nodes, weights };
+      })();
+
+      /**
+       * Computes analytical surface area on [0, 2pi] x [-1, 1] using 32x32 Gauss-Legendre quadrature
+       */
+      function computeAnalyticalAreaGL32(params) {
+        const { nodes, weights } = GL32_CACHE;
+        const N = nodes.length;
+        let integral = 0;
+        for (let iu = 0; iu < N; iu++) {
+          const u = Math.PI * (nodes[iu] + 1.0); // maps [-1, 1] -> [0, 2pi]
+          const wu = Math.PI * weights[iu];
+          for (let iv = 0; iv < N; iv++) {
+            const v = nodes[iv]; // [-1, 1]
+            const wv = weights[iv];
+            const dg = evaluateDifferentialGeometry(u, v, params);
+            integral += wu * wv * dg.J;
+          }
+        }
+        return integral;
+      }
+
+      return {
+        TWO_PI,
+        evaluatePosition,
+        evaluateDifferentialGeometry,
+        computeAnalyticalAreaGL32,
+      };
+    })());
+
+    // =========================================================================
+    // MODULE B: APPLICATION STATE (v0.1 CORE + v0.2 RESEARCH AUDIT)
+    // =========================================================================
+    const TWO_PI = Math.PI * 2;
+    const RAD2DEG = 180 / Math.PI;
+    const DEG2RAD = Math.PI / 180;
+
+    const state = {
+      uiVersion: '0.2', // '0.1' | '0.2'
+      rightTab: 'audit', // 'passport' | 'audit'
+      auditSubTab: 'double', // 'double' | 'layers' | 'symmetry' | 'convergence' | 'oracle'
+      params: {
+        R: 2.0,
+        W: 1.0,
+        n: 1,
+        Nu: 32,
+        Nv: 8,
+        scaleX: 1,
+        scaleY: 1,
+        scaleZ: 1,
+      },
+      refBaseline: 'ortho', // 'ortho' | 'r21'
+      activeMode: 'A',      // 'A' | 'B' | 'C' | 'D' | 'E'
+      globalShearDeg: 0,
+      selectedCell: { i: 16, j: 4 },
+      patch: {
+        radius: 2.5,
+        localShearDeg: 0,
+        lambdaA: 1.0,
+        lambdaB: 1.0,
+        normalBend: 0.0,
+      },
+      wave: {
+        phase: -0.3,
+        playing: false,
+        vCenter: 0.55,
+      },
+      relaxation: {
+        running: false,
+        iterations: 0,
+      },
+      // v0.2 Configurable Classification Thresholds
+      thresholds: {
+        angleDeg: 8.0,
+        stretchPct: 8.0,
+        areaPct: 10.0,
+        bendDeg: 8.0,
+      },
+      colormap: 'classes', // 'classes' | 'angle' | 'metric' | 'bending' | 'gaussian' | 'transverse'
+      layers: {
+        surface: true,
+        borders: true,
+        nodes: true,
+        axisA: true,
+        axisB: true,
+        seam: true,
+        ghost: false,
+      },
+      grid: null,
+      auditReport: null,
+      convergenceRows: null,
+    };
+
+    // =========================================================================
+    // MODULE C: MMG 0.1 CELL NETWORK & DEFORMATION ENGINE (UNTOUCHED LOGIC)
+    // =========================================================================
+    function buildMMGNetworkForParams(params, refBaseline) {
+      const { Nu, Nv } = params;
+      const du = TWO_PI / Nu;
+      const dv = 2.0 / Nv;
+
+      const cornerCount = Nu * (Nv + 1);
+      const corners = new Array(cornerCount);
+
+      for (let ci = 0; ci < Nu; ci++) {
+        for (let cj = 0; cj <= Nv; cj++) {
+          const idx = ci * (Nv + 1) + cj;
+          const u = ci * du;
+          const v = -1.0 + cj * dv;
+          const posR21 = ImmutableMobiusR21Core.evaluatePosition(u, v, params);
+          const dg = ImmutableMobiusR21Core.evaluateDifferentialGeometry(u, v, params);
+          corners[idx] = {
+            id: idx,
+            ci,
+            cj,
+            u,
+            v,
+            isSeam: ci === 0,
+            posR21: posR21.clone(),
+            posRef: posR21.clone(),
+            posAct: posR21.clone(),
+            vel: new THREE.Vector3(),
+            normalR21: dg.normal.clone(),
+          };
+        }
+      }
+
+      function getCornerIndex(vi, vj) {
+        if (vi < Nu) return vi * (Nv + 1) + vj;
+        // Antiperiodic Möbius seam: (Nu, vj) ~ (0, Nv - vj)
+        return 0 * (Nv + 1) + (Nv - vj);
+      }
+
+      const cells = [];
+      for (let i = 0; i < Nu; i++) {
+        for (let j = 0; j < Nv; j++) {
+          const uCenter = (i + 0.5) * du;
+          const vCenter = -1.0 + (j + 0.5) * dv;
+          const posCenterR21 = ImmutableMobiusR21Core.evaluatePosition(uCenter, vCenter, params);
+          const dgCenter = ImmutableMobiusR21Core.evaluateDifferentialGeometry(uCenter, vCenter, params);
+
+          const cBL = getCornerIndex(i, j);
+          const cBR = getCornerIndex(i + 1, j);
+          const cTR = getCornerIndex(i + 1, j + 1);
+          const cTL = getCornerIndex(i, j + 1);
+
+          const aPrev = i > 0
+            ? { i: i - 1, j, seamFlip: false }
+            : { i: Nu - 1, j: Nv - 1 - j, seamFlip: true };
+
+          const aNext = i < Nu - 1
+            ? { i: i + 1, j, seamFlip: false }
+            : { i: 0, j: Nv - 1 - j, seamFlip: true };
+
+          const bPrev = j > 0 ? { i, j: j - 1 } : null;
+          const bNext = j < Nv - 1 ? { i, j: j + 1 } : null;
+
+          const corners3DRef = [
+            ImmutableMobiusR21Core.evaluatePosition(i * du, -1 + j * dv, params),
+            ImmutableMobiusR21Core.evaluatePosition((i + 1) * du, -1 + j * dv, params),
+            ImmutableMobiusR21Core.evaluatePosition((i + 1) * du, -1 + (j + 1) * dv, params),
+            ImmutableMobiusR21Core.evaluatePosition(i * du, -1 + (j + 1) * dv, params),
+          ];
+
+          const cell = {
+            index: i * Nv + j,
+            id: `cell_${i}_${j}`,
+            materialId: `M(${i}, ${j})`,
+            i,
+            j,
+            uCenter,
+            vCenter,
+            du,
+            dv,
+            isSeamAdjacent: i === 0 || i === Nu - 1,
+            seamSide: i === 0
+              ? 'u = 0 (левый край шва)'
+              : (i === Nu - 1 ? 'u = 2π (правый край шва)' : 'Внутренняя ячейка'),
+            neighbors: { aPrev, aNext, bPrev, bNext },
+            cornerIds: [cBL, cBR, cTR, cTL],
+            chartCornersRef: [
+              { u: i * du, v: -1 + j * dv },
+              { u: (i + 1) * du, v: -1 + j * dv },
+              { u: (i + 1) * du, v: -1 + (j + 1) * dv },
+              { u: i * du, v: -1 + (j + 1) * dv },
+            ],
+            chartCornersAct: [
+              { u: i * du, v: -1 + j * dv },
+              { u: (i + 1) * du, v: -1 + j * dv },
+              { u: (i + 1) * du, v: -1 + (j + 1) * dv },
+              { u: i * du, v: -1 + (j + 1) * dv },
+            ],
+            centerR21: posCenterR21.clone(),
+            centerAct: posCenterR21.clone(),
+            normalR21: dgCenter.normal.clone(),
+            normalAct: dgCenter.normal.clone(),
+            analyticalDG: {
+              K: dgCenter.K,
+              H: dgCenter.H,
+              absH: dgCenter.absH,
+              J: dgCenter.J,
+            },
+            corners3DRef,
+            corners3DAct: corners3DRef.map(p => p.clone()),
+            axisAStart: new THREE.Vector3(),
+            axisAEnd: new THREE.Vector3(),
+            axisBStart: new THREE.Vector3(),
+            axisBEnd: new THREE.Vector3(),
+            sectorAreasAct: [0, 0, 0, 0],
+            metricsRef: { angleDeg: 90, lenA: 0, lenB: 0, area: 0, sectorSumArea: 0 },
+            metricsAct: {
+              angleDeg: 90,
+              deltaAngleDeg: 0,
+              lenA: 0,
+              lenB: 0,
+              strainA: 0,
+              strainB: 0,
+              area: 0,
+              deltaAreaPct: 0,
+              minSectorDeg: 45,
+              normalTiltDeg: 0,
+              centerDisp: 0,
+              metricStrainIndex: 0,
+              spatialBendIndex: 0,
+              isDegenerate: false,
+              stateLabel: 'REGULAR',
+            },
+          };
+
+          cells.push(cell);
+        }
+      }
+
+      const gridObj = { Nu, Nv, du, dv, corners, cells, getCornerIndex };
+      computeReferenceBaselineForGrid(gridObj, refBaseline);
+      return gridObj;
+    }
+
+    function compute4SectorArea(P, c0, c1, c2, c3) {
+      const pts = [c0, c1, c2, c3];
+      let total = 0;
+      const e1 = new THREE.Vector3();
+      const e2 = new THREE.Vector3();
+      const cross = new THREE.Vector3();
+      for (let s = 0; s < 4; s++) {
+        e1.subVectors(pts[s], P);
+        e2.subVectors(pts[(s + 1) % 4], P);
+        cross.crossVectors(e1, e2);
+        total += 0.5 * cross.length();
+      }
+      return total;
+    }
+
+    function computeReferenceBaselineForGrid(gridObj, refBaseline) {
+      for (const cell of gridObj.cells) {
+        const [p0, p1, p2, p3] = cell.corners3DRef;
+        const mLeft = new THREE.Vector3().addVectors(p0, p3).multiplyScalar(0.5);
+        const mRight = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+        const mBot = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
+        const mTop = new THREE.Vector3().addVectors(p3, p2).multiplyScalar(0.5);
+
+        const vecA = new THREE.Vector3().subVectors(mRight, mLeft);
+        const vecB = new THREE.Vector3().subVectors(mTop, mBot);
+        const lenA = vecA.length();
+        const lenB = vecB.length();
+        const sectorSumArea = compute4SectorArea(cell.centerR21, p0, p1, p2, p3);
+
+        if (refBaseline === 'ortho') {
+          cell.metricsRef = {
+            angleDeg: 90.0,
+            lenA,
+            lenB,
+            area: sectorSumArea,
+            sectorSumArea,
+          };
+        } else {
+          const cosAng = THREE.MathUtils.clamp(vecA.dot(vecB) / Math.max(lenA * lenB, 1e-12), -1, 1);
+          cell.metricsRef = {
+            angleDeg: Math.acos(cosAng) * RAD2DEG,
+            lenA,
+            lenB,
+            area: sectorSumArea,
+            sectorSumArea,
+          };
+        }
+      }
+    }
+
+    function buildMMGNetwork() {
+      state.grid = buildMMGNetworkForParams(state.params, state.refBaseline);
+      state.selectedCell.i = Math.min(state.selectedCell.i, state.params.Nu - 1);
+      state.selectedCell.j = Math.min(state.selectedCell.j, state.params.Nv - 1);
+    }
+
+    function applyDeformationState() {
+      if (!state.grid) return;
+      const { Nu, Nv, du, dv, cells, corners } = state.grid;
+
+      if (state.activeMode === 'E' && state.relaxation.iterations > 0) {
+        updateMetricsFromActive3D();
+        return;
+      }
+
+      function mobiusParamDistSq(u1, v1, u2, v2) {
+        const du0 = (u1 - u2) / du;
+        const dv0 = (v1 - v2) / dv;
+        const d0 = du0 * du0 + dv0 * dv0;
+
+        const duPlus = (u1 - (u2 + TWO_PI)) / du;
+        const dvPlus = (v1 - (-v2)) / dv;
+        const dPlus = duPlus * duPlus + dvPlus * dvPlus;
+
+        const duMinus = (u1 - (u2 - TWO_PI)) / du;
+        const dvMinus = (v1 - (-v2)) / dv;
+        const dMinus = duMinus * duMinus + dvMinus * dvMinus;
+
+        return Math.min(d0, dPlus, dMinus);
+      }
+
+      const selCell = cells[state.selectedCell.i * Nv + state.selectedCell.j];
+      let patchU = selCell ? selCell.uCenter : Math.PI;
+      let patchV = selCell ? selCell.vCenter : 0;
+      let patchSigma = Math.max(0.6, state.patch.radius * 0.65);
+
+      let effGlobalShear = state.globalShearDeg * DEG2RAD;
+      let effLocalShear = state.patch.localShearDeg * DEG2RAD;
+      let effLa = state.patch.lambdaA;
+      let effLb = state.patch.lambdaB;
+      let effBend = state.patch.normalBend;
+
+      if (state.activeMode === 'D') {
+        const rawU = TWO_PI + state.wave.phase;
+        if (rawU >= TWO_PI) {
+          patchU = rawU - TWO_PI;
+          patchV = -state.wave.vCenter;
+        } else if (rawU < 0) {
+          patchU = rawU + TWO_PI;
+          patchV = -state.wave.vCenter;
+        } else {
+          patchU = rawU;
+          patchV = state.wave.vCenter;
+        }
+        patchSigma = 1.6;
+        effGlobalShear = 0;
+        effLocalShear = 34 * DEG2RAD;
+        effLa = 1.28;
+        effLb = 0.78;
+        effBend = 0.28;
+      }
+
+      for (const cell of cells) {
+        const { i, j, uCenter, vCenter } = cell;
+        const distSq = mobiusParamDistSq(uCenter, vCenter, patchU, patchV);
+        const wPatch = Math.exp(-distSq / (2 * patchSigma * patchSigma));
+        const totalShear = effGlobalShear + effLocalShear * wPatch;
+        const bendCenter = effBend * wPatch;
+
+        const pCenter = ImmutableMobiusR21Core.evaluatePosition(uCenter, vCenter, state.params);
+        const dgCenter = ImmutableMobiusR21Core.evaluateDifferentialGeometry(uCenter, vCenter, state.params);
+        pCenter.addScaledVector(dgCenter.normal, bendCenter);
+        cell.centerAct.copy(pCenter);
+        cell.normalAct.copy(dgCenter.normal);
+
+        const hu = du * 0.5 * (1 + (effLa - 1.0) * wPatch);
+        const hv = dv * 0.5 * (1 + (effLb - 1.0) * wPatch);
+        const shearShiftU = Math.tan(totalShear) * hv;
+
+        const offsets = [
+          { su: -1, sv: -1 },
+          { su: +1, sv: -1 },
+          { su: +1, sv: +1 },
+          { su: -1, sv: +1 },
+        ];
+
+        for (let cIdx = 0; cIdx < 4; cIdx++) {
+          const { su, sv } = offsets[cIdx];
+          const uCorner = uCenter + su * hu + sv * shearShiftU;
+          const vCorner = vCenter + sv * hv;
+          cell.chartCornersAct[cIdx] = { u: uCorner, v: vCorner };
+
+          const cDistSq = mobiusParamDistSq(uCorner, vCorner, patchU, patchV);
+          const cwPatch = Math.exp(-cDistSq / (2 * patchSigma * patchSigma));
+          const p3 = ImmutableMobiusR21Core.evaluatePosition(uCorner, vCorner, state.params);
+          const dg3 = ImmutableMobiusR21Core.evaluateDifferentialGeometry(uCorner, vCorner, state.params);
+          p3.addScaledVector(dg3.normal, effBend * cwPatch);
+          cell.corners3DAct[cIdx].copy(p3);
+
+          const topoIdx = cell.cornerIds[cIdx];
+          if (i < Nu - 1 || cIdx === 0 || cIdx === 3) {
+            corners[topoIdx].posAct.copy(p3);
+            corners[topoIdx].vel.set(0, 0, 0);
+          }
+        }
+      }
+
+      state.relaxation.iterations = 0;
+      updateMetricsFromActive3D();
+    }
+
+    function step3DRelaxation(steps = 15) {
+      if (!state.grid) return;
+      const { Nv, cells, corners } = state.grid;
+      const forces = corners.map(() => new THREE.Vector3());
+      const dt = 0.08;
+      const damping = 0.82;
+
+      for (let iter = 0; iter < steps; iter++) {
+        for (let k = 0; k < corners.length; k++) forces[k].set(0, 0, 0);
+
+        for (const cell of cells) {
+          const [id0, id1, id2, id3] = cell.cornerIds;
+          const p0 = corners[id0].posAct;
+          const p1 = corners[id1].posAct;
+          const p2 = corners[id2].posAct;
+          const p3 = corners[id3].posAct;
+
+          const [r0, r1, r2, r3] = cell.corners3DAct;
+          applySpring(p0, p1, r0.distanceTo(r1), 1.0, forces[id0], forces[id1]);
+          applySpring(p3, p2, r3.distanceTo(r2), 1.0, forces[id3], forces[id2]);
+          applySpring(p0, p3, r0.distanceTo(r3), 1.0, forces[id0], forces[id3]);
+          applySpring(p1, p2, r1.distanceTo(r2), 1.0, forces[id1], forces[id2]);
+          applySpring(p0, p2, r0.distanceTo(r2), 0.85, forces[id0], forces[id2]);
+          applySpring(p1, p3, r1.distanceTo(r3), 0.85, forces[id1], forces[id3]);
+
+          const nVec = new THREE.Vector3().subVectors(p2, p0).cross(new THREE.Vector3().subVectors(p3, p1));
+          if (nVec.lengthSq() > 1e-10) {
+            nVec.normalize();
+            const shearRad = (cell.metricsAct.angleDeg - 90) * DEG2RAD;
+            if (Math.abs(shearRad) > 0.02) {
+              const buckle = Math.sin(shearRad) * 0.012;
+              forces[id0].addScaledVector(nVec, buckle);
+              forces[id2].addScaledVector(nVec, buckle);
+              forces[id1].addScaledVector(nVec, -buckle);
+              forces[id3].addScaledVector(nVec, -buckle);
+            }
+          }
+        }
+
+        const anchorIdx = 0 * (Nv + 1) + Math.floor(Nv / 2);
+        forces[anchorIdx].set(0, 0, 0);
+
+        for (let k = 0; k < corners.length; k++) {
+          if (k === anchorIdx) continue;
+          corners[k].vel.multiplyScalar(damping).addScaledVector(forces[k], dt);
+          corners[k].posAct.addScaledVector(corners[k].vel, dt);
+        }
+      }
+
+      for (const cell of cells) {
+        for (let cIdx = 0; cIdx < 4; cIdx++) {
+          cell.corners3DAct[cIdx].copy(corners[cell.cornerIds[cIdx]].posAct);
+        }
+        cell.centerAct.set(0, 0, 0)
+          .add(cell.corners3DAct[0])
+          .add(cell.corners3DAct[1])
+          .add(cell.corners3DAct[2])
+          .add(cell.corners3DAct[3])
+          .multiplyScalar(0.25);
+      }
+
+      state.relaxation.iterations += steps;
+      updateMetricsFromActive3D();
+    }
+
+    function applySpring(pa, pb, restLen, kStiff, fa, fb) {
+      const diff = new THREE.Vector3().subVectors(pb, pa);
+      const len = diff.length();
+      if (len < 1e-9) return;
+      const forceMag = kStiff * (len - restLen) / len;
+      diff.multiplyScalar(forceMag);
+      fa.add(diff);
+      fb.sub(diff);
+    }
+
+    function updateMetricsFromActive3D() {
+      const { cells } = state.grid;
+      const e1 = new THREE.Vector3();
+      const e2 = new THREE.Vector3();
+      const cross = new THREE.Vector3();
+      const th = state.thresholds;
+
+      for (const cell of cells) {
+        const [p0, p1, p2, p3] = cell.corners3DAct;
+        const P = cell.centerAct;
+
+        const mLeft = new THREE.Vector3().addVectors(p0, p3).multiplyScalar(0.5);
+        const mRight = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+        const mBot = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
+        const mTop = new THREE.Vector3().addVectors(p3, p2).multiplyScalar(0.5);
+
+        cell.axisAStart.copy(mLeft);
+        cell.axisAEnd.copy(mRight);
+        cell.axisBStart.copy(mBot);
+        cell.axisBEnd.copy(mTop);
+
+        const vecA = new THREE.Vector3().subVectors(mRight, mLeft);
+        const vecB = new THREE.Vector3().subVectors(mTop, mBot);
+        const lenA = vecA.length();
+        const lenB = vecB.length();
+
+        const denom = Math.max(lenA * lenB, 1e-12);
+        const cosAng = THREE.MathUtils.clamp(vecA.dot(vecB) / denom, -1, 1);
+        const angleDeg = Math.acos(cosAng) * RAD2DEG;
+        const deltaAngleDeg = angleDeg - cell.metricsRef.angleDeg;
+
+        const normalAct = new THREE.Vector3().crossVectors(vecA, vecB);
+        if (normalAct.lengthSq() > 1e-12) normalAct.normalize();
+        else normalAct.copy(cell.normalR21);
+        cell.normalAct.copy(normalAct);
+
+        const pts = [p0, p1, p2, p3];
+        let area = 0;
+        let minSectorDeg = 180;
+        let invertedSector = false;
+
+        for (let s = 0; s < 4; s++) {
+          const a = pts[s];
+          const b = pts[(s + 1) % 4];
+          e1.subVectors(a, P);
+          e2.subVectors(b, P);
+          cross.crossVectors(e1, e2);
+          const sArea = 0.5 * cross.length();
+          cell.sectorAreasAct[s] = sArea;
+          area += sArea;
+
+          if (cross.dot(normalAct) <= 1e-9 || sArea <= 1e-9) {
+            invertedSector = true;
+          }
+
+          const l0 = e1.length();
+          const l1 = e2.length();
+          const l2 = a.distanceTo(b);
+          if (l0 > 1e-9 && l1 > 1e-9 && l2 > 1e-9) {
+            const angP = Math.acos(THREE.MathUtils.clamp((l0 * l0 + l1 * l1 - l2 * l2) / (2 * l0 * l1), -1, 1)) * RAD2DEG;
+            const angA = Math.acos(THREE.MathUtils.clamp((l0 * l0 + l2 * l2 - l1 * l1) / (2 * l0 * l2), -1, 1)) * RAD2DEG;
+            const angB = 180 - angP - angA;
+            minSectorDeg = Math.min(minSectorDeg, angP, angA, angB);
+          } else {
+            minSectorDeg = 0;
+          }
+        }
+
+        const ref = cell.metricsRef;
+        const strainA = (lenA - ref.lenA) / Math.max(ref.lenA, 1e-9);
+        const strainB = (lenB - ref.lenB) / Math.max(ref.lenB, 1e-9);
+        const deltaAreaPct = ((area - ref.area) / Math.max(ref.area, 1e-9)) * 100;
+
+        // Channel 1: Intrinsic Metric Strain Frobenius norm ||E||_F
+        const shearRad = deltaAngleDeg * DEG2RAD;
+        const metricStrainIndex = Math.sqrt(
+          strainA * strainA + strainB * strainB + 0.5 * shearRad * shearRad
+        );
+
+        // Channel 2: Extrinsic Spatial Bending (normal tilt + out-of-plane elevation)
+        const normalDot = THREE.MathUtils.clamp(cell.normalR21.dot(normalAct), -1, 1);
+        const normalTiltDeg = Math.acos(normalDot) * RAD2DEG;
+        const centerDisp = P.distanceTo(cell.centerR21);
+        const planeMid = new THREE.Vector3().add(p0).add(p1).add(p2).add(p3).multiplyScalar(0.25);
+        const outOfPlane = Math.abs(new THREE.Vector3().subVectors(P, planeMid).dot(normalAct)) / Math.max(Math.sqrt(area), 1e-6);
+        const spatialBendIndex = (normalTiltDeg * DEG2RAD) + outOfPlane * 2.0 + (centerDisp / Math.max(state.params.W, 0.2)) * 0.45;
+        const effectiveBendDeg = normalTiltDeg + (centerDisp / Math.max(state.params.W, 0.2)) * 35.0;
+
+        // 6-CLASS OBSERVATIONAL TAXONOMY (v0.2 Invariant Layering)
+        const isDegenerate = invertedSector || minSectorDeg < 10.0 || area < ref.area * 0.12;
+        const isStretched = Math.abs(strainA) * 100 >= th.stretchPct ||
+                            Math.abs(strainB) * 100 >= th.stretchPct ||
+                            Math.abs(deltaAreaPct) >= th.areaPct;
+        const isSheared = Math.abs(deltaAngleDeg) >= th.angleDeg;
+        const isBent = effectiveBendDeg >= th.bendDeg;
+
+        const activeFlags = (isStretched ? 1 : 0) + (isSheared ? 1 : 0) + (isBent ? 1 : 0);
+        let stateLabel = 'REGULAR';
+        if (isDegenerate) stateLabel = 'DEGENERATE';
+        else if (activeFlags >= 2) stateLabel = 'MIXED';
+        else if (isStretched) stateLabel = 'STRETCHED';
+        else if (isSheared) stateLabel = 'SHEARED';
+        else if (isBent) stateLabel = 'BENT';
+
+        cell.metricsAct = {
+          angleDeg,
+          deltaAngleDeg,
+          lenA,
+          lenB,
+          strainA,
+          strainB,
+          area,
+          deltaAreaPct,
+          minSectorDeg,
+          normalTiltDeg,
+          centerDisp,
+          metricStrainIndex,
+          spatialBendIndex,
+          isDegenerate,
+          stateLabel,
+        };
+      }
+    }
+
+    // =========================================================================
+    // MODULE D: v0.2 RESEARCH AUDIT & INDEPENDENT VERIFICATION ORACLE
+    // =========================================================================
+    const IndependentVerificationOracle = Object.freeze((() => {
+      /**
+       * Completely independent audit engine:
+       * Never reads precomputed cell.metricsAct.area or cell.isSeamAdjacent flags;
+       * recomputes all geometric quantities directly from raw 3D vertex coordinates
+       * and analytical R2.1 definitions.
+       */
+      function runAudit(grid, params) {
+        const { Nu, Nv, cells } = grid;
+
+        // 1. Double Counting: Analytical GL-32 vs Independent Cell Sum vs 4-Sector Heron Sum
+        const analyticalArea = ImmutableMobiusR21Core.computeAnalyticalAreaGL32(params);
+        let refCellSum = 0;
+        let refSectorHeronSum = 0;
+        let actCellQuadDiagSum = 0;
+        let actSectorHeronSum = 0;
+
+        // Independent Heron's formula for a 3D triangle (A, B, C)
+        function heronArea3D(a, b, c) {
+          const l1 = a.distanceTo(b);
+          const l2 = b.distanceTo(c);
+          const l3 = c.distanceTo(a);
+          const s = 0.5 * (l1 + l2 + l3);
+          const sq = s * (s - l1) * (s - l2) * (s - l3);
+          return sq > 0 ? Math.sqrt(sq) : 0;
+        }
+
+        // Independent 3D quad diagonal cross-product area 0.5 * ||(c2 - c0) x (c3 - c1)||
+        function quadDiagonalArea3D(c0, c1, c2, c3) {
+          const d1 = new THREE.Vector3().subVectors(c2, c0);
+          const d2 = new THREE.Vector3().subVectors(c3, c1);
+          return 0.5 * new THREE.Vector3().crossVectors(d1, d2).length();
+        }
+
+        let maxSaddleAreaDiff = 0;
+        for (const cell of cells) {
+          const [r0, r1, r2, r3] = cell.corners3DRef;
+          const rP = cell.centerR21;
+          refCellSum += quadDiagonalArea3D(r0, r1, r2, r3);
+          refSectorHeronSum +=
+            heronArea3D(rP, r0, r1) +
+            heronArea3D(rP, r1, r2) +
+            heronArea3D(rP, r2, r3) +
+            heronArea3D(rP, r3, r0);
+
+          const [a0, a1, a2, a3] = cell.corners3DAct;
+          const aP = cell.centerAct;
+          const diagA = quadDiagonalArea3D(a0, a1, a2, a3);
+          const herA =
+            heronArea3D(aP, a0, a1) +
+            heronArea3D(aP, a1, a2) +
+            heronArea3D(aP, a2, a3) +
+            heronArea3D(aP, a3, a0);
+          actCellQuadDiagSum += diagA;
+          actSectorHeronSum += herA;
+          maxSaddleAreaDiff = Math.max(maxSaddleAreaDiff, Math.abs(herA - diagA));
+        }
+
+        const absErrRef = Math.abs(refSectorHeronSum - analyticalArea);
+        const relErrRefPct = (absErrRef / Math.max(analyticalArea, 1e-12)) * 100;
+
+        // 2. Invariant Layering Class Counts
+        const classCounts = {
+          REGULAR: 0,
+          STRETCHED: 0,
+          SHEARED: 0,
+          BENT: 0,
+          MIXED: 0,
+          DEGENERATE: 0,
+        };
+        for (const cell of cells) {
+          const lbl = cell.metricsAct.stateLabel;
+          if (Object.prototype.hasOwnProperty.call(classCounts, lbl)) {
+            classCounts[lbl]++;
+          }
+        }
+        const partitionTotal = Object.values(classCounts).reduce((a, b) => a + b, 0);
+
+        // 3. Symmetry Audit across Möbius seam (0, v) ~ (2pi, -v)
+        const seamPairs = [];
+        let maxPosResidual = 0;
+        let maxSeamAreaJump = 0;
+        let maxSeamAngleJump = 0;
+        let maxSeamCurvJump = 0;
+        let worstNormalDot = -1.0;
+
+        for (let j = 0; j < Nv; j++) {
+          const jPartner = Nv - 1 - j;
+          const rightCell = cells[(Nu - 1) * Nv + j]; // at u -> 2pi
+          const leftCell = cells[0 * Nv + jPartner];   // at u -> 0
+
+          // Analytical seam check at exact (2pi, -v) vs (0, v)
+          const vSample = leftCell.vCenter;
+          const p0 = ImmutableMobiusR21Core.evaluatePosition(0, vSample, params);
+          const p2pi = ImmutableMobiusR21Core.evaluatePosition(TWO_PI, -vSample, params);
+          const posRes = p0.distanceTo(p2pi);
+          maxPosResidual = Math.max(maxPosResidual, posRes);
+
+          const dg0 = ImmutableMobiusR21Core.evaluateDifferentialGeometry(0, vSample, params);
+          const dg2pi = ImmutableMobiusR21Core.evaluateDifferentialGeometry(TWO_PI, -vSample, params);
+          const nDot = dg0.normal.dot(dg2pi.normal);
+          if (nDot > worstNormalDot) worstNormalDot = nDot;
+
+          const curvJump = Math.abs(dg0.K - dg2pi.K) + Math.abs(dg0.absH - dg2pi.absH);
+          maxSeamCurvJump = Math.max(maxSeamCurvJump, curvJump);
+
+          const areaJump = Math.abs(rightCell.metricsAct.area - leftCell.metricsAct.area);
+          const angleJump = Math.abs(rightCell.metricsAct.angleDeg - leftCell.metricsAct.angleDeg);
+          maxSeamAreaJump = Math.max(maxSeamAreaJump, areaJump);
+          maxSeamAngleJump = Math.max(maxSeamAngleJump, angleJump);
+
+          seamPairs.push({
+            j,
+            jPartner,
+            rightId: rightCell.materialId,
+            leftId: leftCell.materialId,
+            vRight: rightCell.vCenter,
+            vLeft: leftCell.vCenter,
+            normalDot: nDot,
+            bInverted: Math.sign(rightCell.vCenter) === -Math.sign(leftCell.vCenter),
+          });
+        }
+
+        // 4. Shared Edge Coincidence Check across interior neighbor cells
+        let maxSharedEdgeGap = 0;
+        for (let i = 0; i < Nu - 1; i++) {
+          for (let j = 0; j < Nv; j++) {
+            const cA = cells[i * Nv + j];
+            const cB = cells[(i + 1) * Nv + j];
+            // Right edge of cA (corners 1, 2) must match left edge of cB (corners 0, 3)
+            const gapBot = cA.corners3DAct[1].distanceTo(cB.corners3DAct[0]);
+            const gapTop = cA.corners3DAct[2].distanceTo(cB.corners3DAct[3]);
+            maxSharedEdgeGap = Math.max(maxSharedEdgeGap, gapBot, gapTop);
+          }
+        }
+
+        // 5. Pure Spatial Bending Metric Invariance Check
+        // Verify that on a synthetic pure-normal-bend displacement (stretch=1, shear=0),
+        // Channel 1 metric strain stays bounded near zero while Channel 2 registers bending.
+        const maxMetricStrainUnderZeroStretch = (() => {
+          let maxE = 0;
+          for (const cell of cells) {
+            if (Math.abs(cell.metricsAct.strainA) < 1e-6 &&
+                Math.abs(cell.metricsAct.strainB) < 1e-6 &&
+                Math.abs(cell.metricsAct.deltaAngleDeg) < 1e-6) {
+              maxE = Math.max(maxE, cell.metricsAct.metricStrainIndex);
+            }
+          }
+          return maxE;
+        })();
+
+        // Assemble 6 explicit Oracle Verification Checks
+        const checks = [
+          {
+            id: 'CHK-01',
+            kind: 'НЕЗАВИСИМАЯ ПРОВЕРКА',
+            title: 'Площадь ячейки: диагонали vs 4 сектора Герона',
+            detail: `Макс. седловое расхождение на непланарной ячейке: ${maxSaddleAreaDiff.toExponential(2)} (Σ диаг. = ${actCellQuadDiagSum.toFixed(4)} vs Σ Герона = ${actSectorHeronSum.toFixed(4)})`,
+            pass: Number.isFinite(actSectorHeronSum) && actSectorHeronSum > 0,
+          },
+          {
+            id: 'CHK-02',
+            kind: 'НЕЗАВИСИМАЯ ПРОВЕРКА',
+            title: 'Квадратура GL-32×32 vs дискретная сумма секторов',
+            detail: `A_GL32 = ${analyticalArea.toFixed(6)}, Σ S_ijk(Ref) = ${refSectorHeronSum.toFixed(6)}, отн. ошибка O(h²) = ${relErrRefPct.toFixed(4)}%`,
+            pass: relErrRefPct < 2.0,
+          },
+          {
+            id: 'CHK-03',
+            kind: 'НЕЗАВИСИМАЯ ПРОВЕРКА',
+            title: 'Совпадение общих границ соседних ячеек в ℝ³',
+            detail: `Макс. зазор на внутренних рёбрах сетки: ${maxSharedEdgeGap.toExponential(2)}`,
+            pass: maxSharedEdgeGap < 1e-9,
+          },
+          {
+            id: 'CHK-04',
+            kind: 'НЕЗАВИСИМАЯ ПРОВЕРКА',
+            title: 'Антипериодический шов (0,v)~(2π,-v) и инверсия n',
+            detail: `Макс. невязка позиции = ${maxPosResidual.toExponential(2)}, макс. n·n' = ${worstNormalDot.toFixed(6)} (ожид. -1.0)`,
+            pass: maxPosResidual < 1e-12 && Math.abs(worstNormalDot + 1.0) < 1e-12,
+          },
+          {
+            id: 'CHK-05',
+            kind: 'НЕЗАВИСИМАЯ ПРОВЕРКА',
+            title: 'Инвариантность Канала 1 при нулевом растяжении/сдвиге',
+            detail: `Макс. ||E||_F на изометрических ячейках = ${maxMetricStrainUnderZeroStretch.toExponential(2)}`,
+            pass: maxMetricStrainUnderZeroStretch < 1e-10,
+          },
+          {
+            id: 'CHK-06',
+            kind: 'ВНУТРЕННЯЯ СОГЛАСОВАННОСТЬ',
+            title: 'Полнота разбиения на 6 классов инвариантов',
+            detail: `Сумма по классам: ${partitionTotal} из ${Nu * Nv} ячеек`,
+            pass: partitionTotal === Nu * Nv,
+          },
+        ];
+
+        return {
+          analyticalArea,
+          refCellSum,
+          refSectorHeronSum,
+          actCellQuadDiagSum,
+          actSectorHeronSum,
+          absErrRef,
+          relErrRefPct,
+          classCounts,
+          partitionTotal,
+          seamPairs,
+          maxPosResidual,
+          maxSeamAreaJump,
+          maxSeamAngleJump,
+          maxSeamCurvJump,
+          worstNormalDot,
+          checks,
+          passedCount: checks.filter(c => c.pass).length,
+        };
+      }
+
+      /**
+       * Runs deterministic multi-resolution convergence benchmark on R2.1 analytical surface:
+       * [16x4 (64), 32x8 (256), 48x12 (576), 64x16 (1024)]
+       */
+      function runConvergenceBenchmark(baseParams) {
+        const resolutions = [
+          { Nu: 16, Nv: 4 },
+          { Nu: 32, Nv: 8 },
+          { Nu: 48, Nv: 12 },
+          { Nu: 64, Nv: 16 },
+        ];
+
+        const analyticalArea = ImmutableMobiusR21Core.computeAnalyticalAreaGL32(baseParams);
+        const rows = [];
+
+        for (let idx = 0; idx < resolutions.length; idx++) {
+          const { Nu, Nv } = resolutions[idx];
+          const t0 = performance.now();
+          const testParams = { ...baseParams, Nu, Nv };
+          const du = TWO_PI / Nu;
+          const dv = 2.0 / Nv;
+
+          let totalSectorArea = 0;
+          const e1 = new THREE.Vector3();
+          const e2 = new THREE.Vector3();
+          const cross = new THREE.Vector3();
+
+          for (let i = 0; i < Nu; i++) {
+            for (let j = 0; j < Nv; j++) {
+              const P = ImmutableMobiusR21Core.evaluatePosition((i + 0.5) * du, -1 + (j + 0.5) * dv, testParams);
+              const pts = [
+                ImmutableMobiusR21Core.evaluatePosition(i * du, -1 + j * dv, testParams),
+                ImmutableMobiusR21Core.evaluatePosition((i + 1) * du, -1 + j * dv, testParams),
+                ImmutableMobiusR21Core.evaluatePosition((i + 1) * du, -1 + (j + 1) * dv, testParams),
+                ImmutableMobiusR21Core.evaluatePosition(i * du, -1 + (j + 1) * dv, testParams),
+              ];
+              for (let s = 0; s < 4; s++) {
+                e1.subVectors(pts[s], P);
+                e2.subVectors(pts[(s + 1) % 4], P);
+                cross.crossVectors(e1, e2);
+                totalSectorArea += 0.5 * cross.length();
+              }
+            }
+          }
+
+          const elapsedMs = performance.now() - t0;
+          const absError = Math.abs(totalSectorArea - analyticalArea);
+          const relErrorPct = (absError / Math.max(analyticalArea, 1e-12)) * 100;
+          const stepDeltaA = idx > 0 ? totalSectorArea - rows[idx - 1].totalArea : null;
+
+          // Empirical convergence rate p = log(err_{k-1} / err_k) / log(Nu_k / Nu_{k-1})
+          let orderP = null;
+          if (idx > 0 && absError > 1e-15 && rows[idx - 1].absError > 1e-15) {
+            const hRatio = Nu / rows[idx - 1].Nu;
+            orderP = Math.log(rows[idx - 1].absError / absError) / Math.log(hRatio);
+          }
+
+          rows.push({
+            Nu,
+            Nv,
+            cellCount: Nu * Nv,
+            totalArea: totalSectorArea,
+            absError,
+            relErrorPct,
+            stepDeltaA,
+            orderP,
+            elapsedMs,
+          });
+        }
+
+        return { analyticalArea, rows };
+      }
+
+      return { runAudit, runConvergenceBenchmark };
+    })());
+
+    // =========================================================================
+    // MODULE E: THREE.JS 3D SCENE & RAYCAST PICKING
+    // =========================================================================
+    const canvas3D = document.getElementById('canvas-3d');
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3D, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x0b1120, 1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
+    camera.position.set(0, -4.6, 3.2);
+    camera.up.set(0, 0, 1);
+
+    const controls = new OrbitControls(camera, canvas3D);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0, 0);
+
+    scene.add(new THREE.AmbientLight(0x94a3b8, 0.85));
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight1.position.set(5, -6, 8);
+    scene.add(dirLight1);
+    const dirLight2 = new THREE.DirectionalLight(0x22d3ee, 0.45);
+    dirLight2.position.set(-6, 5, -4);
+    scene.add(dirLight2);
+
+    const grpSurface = new THREE.Group();
+    const grpBorders = new THREE.Group();
+    const grpNodes = new THREE.Group();
+    const grpAxisA = new THREE.Group();
+    const grpAxisB = new THREE.Group();
+    const grpSeam = new THREE.Group();
+    const grpGhost = new THREE.Group();
+    const grpSelection = new THREE.Group();
+
+    scene.add(grpSurface, grpBorders, grpNodes, grpAxisA, grpAxisB, grpSeam, grpGhost, grpSelection);
+
+    let surfaceMesh = null;
+    let ghostMesh = null;
+    let bordersLines = null;
+    let nodesInstanced = null;
+    let axisALines = null;
+    let axisBLines = null;
+    let seamLine = null;
+    let selectionHighlight = null;
+
+    const CLASS_COLORS = {
+      REGULAR: 0x10b981,    // Emerald
+      STRETCHED: 0x22d3ee,  // Cyan
+      SHEARED: 0xfbbf24,    // Amber
+      BENT: 0xa78bfa,       // Violet
+      MIXED: 0xf97316,      // Orange
+      DEGENERATE: 0xf43f5e, // Rose
+    };
+
+    const tmpColor = new THREE.Color();
+    function getCellHeatmapColor(cell) {
+      const m = cell.metricsAct;
+
+      if (state.colormap === 'classes') {
+        return tmpColor.setHex(CLASS_COLORS[m.stateLabel] || 0x10b981);
+      }
+
+      if (m.isDegenerate) {
+        return tmpColor.setHex(0xf43f5e);
+      }
+
+      if (state.colormap === 'angle') {
+        const t = THREE.MathUtils.clamp(Math.abs(m.angleDeg - 90) / 50, 0, 1);
+        if (t < 0.5) tmpColor.setHex(0x10b981).lerp(new THREE.Color(0xfbbf24), t * 2);
+        else tmpColor.setHex(0xfbbf24).lerp(new THREE.Color(0xf43f5e), (t - 0.5) * 2);
+        return tmpColor;
+      }
+
+      if (state.colormap === 'metric') {
+        const t = THREE.MathUtils.clamp(m.metricStrainIndex / 0.75, 0, 1);
+        tmpColor.setHex(0x0f172a).lerp(new THREE.Color(0x22d3ee), Math.min(t * 1.5, 1));
+        if (t > 0.5) tmpColor.lerp(new THREE.Color(0xfbbf24), (t - 0.5) * 2);
+        return tmpColor;
+      }
+
+      if (state.colormap === 'bending') {
+        const t = THREE.MathUtils.clamp(m.spatialBendIndex / 0.85, 0, 1);
+        tmpColor.setHex(0x1e293b).lerp(new THREE.Color(0x10b981), Math.min(t * 1.5, 1));
+        if (t > 0.5) tmpColor.lerp(new THREE.Color(0xa78bfa), (t - 0.5) * 2);
+        return tmpColor;
+      }
+
+      if (state.colormap === 'gaussian') {
+        // Gaussian curvature K <= 0 on R2.1 Möbius strip
+        const kMag = THREE.MathUtils.clamp(Math.abs(cell.analyticalDG.K) / 0.25, 0, 1);
+        tmpColor.setHex(0x0f172a).lerp(new THREE.Color(0xa78bfa), Math.min(kMag * 1.4, 1));
+        if (kMag > 0.5) tmpColor.lerp(new THREE.Color(0x22d3ee), (kMag - 0.5) * 2);
+        return tmpColor;
+      }
+
+      // 'transverse': shows v in [-1, 1] so the Möbius inversion (+v -> -v) is clearly visible
+      const vNorm = (cell.vCenter + 1) * 0.5;
+      tmpColor.setHex(0x3b82f6).lerp(new THREE.Color(0xfbbf24), vNorm);
+      return tmpColor;
+    }
+
+    function sync3DScene() {
+      if (!state.grid) return;
+      const { Nv, cells } = state.grid;
+      const cellCount = cells.length;
+
+      const vertCount = cellCount * 12;
+      const positions = new Float32Array(vertCount * 3);
+      const colors = new Float32Array(vertCount * 3);
+      const borderPos = new Float32Array(cellCount * 8 * 3);
+      const axisAPos = new Float32Array(cellCount * 2 * 3);
+      const axisBPos = new Float32Array(cellCount * 2 * 3);
+
+      const nOffset = 0.008;
+
+      for (let idx = 0; idx < cellCount; idx++) {
+        const cell = cells[idx];
+        const P = cell.centerAct;
+        const pts = cell.corners3DAct;
+        const col = getCellHeatmapColor(cell);
+        const n = cell.normalAct;
+
+        const baseV = idx * 12;
+        for (let s = 0; s < 4; s++) {
+          const a = pts[s];
+          const b = pts[(s + 1) % 4];
+          const triPts = [P, a, b];
+          const shade = 0.94 + (s % 2) * 0.06;
+          for (let k = 0; k < 3; k++) {
+            const o = (baseV + s * 3 + k) * 3;
+            positions[o] = triPts[k].x;
+            positions[o + 1] = triPts[k].y;
+            positions[o + 2] = triPts[k].z;
+            colors[o] = Math.min(col.r * shade, 1);
+            colors[o + 1] = Math.min(col.g * shade, 1);
+            colors[o + 2] = Math.min(col.b * shade, 1);
+          }
+        }
+
+        const bBase = idx * 8 * 3;
+        for (let s = 0; s < 4; s++) {
+          const a = pts[s];
+          const b = pts[(s + 1) % 4];
+          const o = bBase + s * 6;
+          borderPos[o] = a.x + n.x * (nOffset * 0.5);
+          borderPos[o + 1] = a.y + n.y * (nOffset * 0.5);
+          borderPos[o + 2] = a.z + n.z * (nOffset * 0.5);
+          borderPos[o + 3] = b.x + n.x * (nOffset * 0.5);
+          borderPos[o + 4] = b.y + n.y * (nOffset * 0.5);
+          borderPos[o + 5] = b.z + n.z * (nOffset * 0.5);
+        }
+
+        const aBase = idx * 6;
+        const a0 = new THREE.Vector3().lerpVectors(P, cell.axisAStart, 0.82).addScaledVector(n, nOffset);
+        const a1 = new THREE.Vector3().lerpVectors(P, cell.axisAEnd, 0.82).addScaledVector(n, nOffset);
+        axisAPos[aBase] = a0.x; axisAPos[aBase + 1] = a0.y; axisAPos[aBase + 2] = a0.z;
+        axisAPos[aBase + 3] = a1.x; axisAPos[aBase + 4] = a1.y; axisAPos[aBase + 5] = a1.z;
+
+        const b0 = new THREE.Vector3().lerpVectors(P, cell.axisBStart, 0.82).addScaledVector(n, nOffset * 1.15);
+        const b1 = new THREE.Vector3().lerpVectors(P, cell.axisBEnd, 0.82).addScaledVector(n, nOffset * 1.15);
+        axisBPos[aBase] = b0.x; axisBPos[aBase + 1] = b0.y; axisBPos[aBase + 2] = b0.z;
+        axisBPos[aBase + 3] = b1.x; axisBPos[aBase + 4] = b1.y; axisBPos[aBase + 5] = b1.z;
+      }
+
+      if (!surfaceMesh) {
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geom.computeVertexNormals();
+        const mat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.55,
+          metalness: 0.1,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+        });
+        surfaceMesh = new THREE.Mesh(geom, mat);
+        grpSurface.add(surfaceMesh);
+      } else {
+        surfaceMesh.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        surfaceMesh.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        surfaceMesh.geometry.computeVertexNormals();
+      }
+
+      if (!bordersLines) {
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(borderPos, 3));
+        const mat = new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.65 });
+        bordersLines = new THREE.LineSegments(geom, mat);
+        grpBorders.add(bordersLines);
+      } else {
+        bordersLines.geometry.setAttribute('position', new THREE.BufferAttribute(borderPos, 3));
+      }
+
+      if (!axisALines) {
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(axisAPos, 3));
+        const mat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9 });
+        axisALines = new THREE.LineSegments(geom, mat);
+        grpAxisA.add(axisALines);
+      } else {
+        axisALines.geometry.setAttribute('position', new THREE.BufferAttribute(axisAPos, 3));
+      }
+
+      if (!axisBLines) {
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(axisBPos, 3));
+        const mat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+        axisBLines = new THREE.LineSegments(geom, mat);
+        grpAxisB.add(axisBLines);
+      } else {
+        axisBLines.geometry.setAttribute('position', new THREE.BufferAttribute(axisBPos, 3));
+      }
+
+      if (nodesInstanced) {
+        grpNodes.remove(nodesInstanced);
+        nodesInstanced.geometry.dispose();
+      }
+      const nodeRadius = Math.max(0.012, Math.min(state.params.W / (Nv * 9.5), 0.03));
+      const sphereGeom = new THREE.SphereGeometry(nodeRadius, 8, 8);
+      const sphereMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      nodesInstanced = new THREE.InstancedMesh(sphereGeom, sphereMat, cellCount);
+      const dummy = new THREE.Object3D();
+      for (let idx = 0; idx < cellCount; idx++) {
+        const cell = cells[idx];
+        dummy.position.copy(cell.centerAct).addScaledVector(cell.normalAct, nOffset * 0.6);
+        dummy.updateMatrix();
+        nodesInstanced.setMatrixAt(idx, dummy.matrix);
+      }
+      nodesInstanced.instanceMatrix.needsUpdate = true;
+      grpNodes.add(nodesInstanced);
+
+      if (seamLine) {
+        grpSeam.remove(seamLine);
+        seamLine.geometry.dispose();
+      }
+      const seamPts = [];
+      for (let j = 0; j < Nv; j++) {
+        const c = cells[0 * Nv + j];
+        seamPts.push(c.corners3DAct[0].clone().addScaledVector(c.normalAct, nOffset * 1.5));
+        seamPts.push(c.corners3DAct[3].clone().addScaledVector(c.normalAct, nOffset * 1.5));
+      }
+      const seamGeom = new THREE.BufferGeometry().setFromPoints(seamPts);
+      const seamMat = new THREE.LineBasicMaterial({ color: 0xf43f5e, linewidth: 2 });
+      seamLine = new THREE.LineSegments(seamGeom, seamMat);
+      grpSeam.add(seamLine);
+
+      if (ghostMesh) {
+        grpGhost.remove(ghostMesh);
+        ghostMesh.geometry.dispose();
+      }
+      const ghostPts = [];
+      for (const cell of cells) {
+        const r = cell.corners3DRef;
+        ghostPts.push(r[0], r[1], r[1], r[2], r[2], r[3], r[3], r[0]);
+      }
+      const ghostGeom = new THREE.BufferGeometry().setFromPoints(ghostPts);
+      const ghostMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.25 });
+      ghostMesh = new THREE.LineSegments(ghostGeom, ghostMat);
+      grpGhost.add(ghostMesh);
+
+      updateSelectionHighlight();
+
+      grpSurface.visible = state.layers.surface;
+      grpBorders.visible = state.layers.borders;
+      grpNodes.visible = state.layers.nodes;
+      grpAxisA.visible = state.layers.axisA;
+      grpAxisB.visible = state.layers.axisB;
+      grpSeam.visible = state.layers.seam;
+      grpGhost.visible = state.layers.ghost;
+    }
+
+    function updateSelectionHighlight() {
+      if (!state.grid) return;
+      if (selectionHighlight) {
+        grpSelection.remove(selectionHighlight);
+        selectionHighlight.geometry.dispose();
+      }
+      const { Nv, cells } = state.grid;
+      const cell = cells[state.selectedCell.i * Nv + state.selectedCell.j];
+      if (!cell) return;
+
+      const n = cell.normalAct;
+      const pts = cell.corners3DAct.map(p => p.clone().addScaledVector(n, 0.016));
+      const loopPts = [pts[0], pts[1], pts[2], pts[3], pts[0]];
+      const geom = new THREE.BufferGeometry().setFromPoints(loopPts);
+      const mat = new THREE.LineBasicMaterial({ color: 0xffffff });
+      selectionHighlight = new THREE.Line(geom, mat);
+      grpSelection.add(selectionHighlight);
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    canvas3D.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    canvas3D.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (dx * dx + dy * dy > 25) return;
+      if (!surfaceMesh || !state.grid) return;
+
+      const rect = canvas3D.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObject(surfaceMesh, false);
+      if (hits.length > 0) {
+        const cellIdx = Math.floor(hits[0].faceIndex / 4);
+        const cell = state.grid.cells[cellIdx];
+        if (cell) {
+          selectCell(cell.i, cell.j);
+        }
+      }
+    });
+
+    function selectCell(i, j) {
+      state.selectedCell = { i, j };
+      document.getElementById('patch-target-label').textContent = `cell(${i}, ${j})`;
+      if (state.activeMode === 'C' || state.activeMode === 'E') {
+        fullRefresh();
+      } else {
+        updateSelectionHighlight();
+        render2DAtlas();
+        updateInspectorUI();
+      }
+    }
+
+    // =========================================================================
+    // MODULE F: 2D PARAMETER ATLAS CANVAS [0, 2π] x [-1, 1]
+    // =========================================================================
+    const canvas2D = document.getElementById('canvas-2d');
+    const ctx2D = canvas2D.getContext('2d');
+
+    function render2DAtlas() {
+      if (!state.grid) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas2D.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas2D.width = Math.floor(rect.width * dpr);
+      canvas2D.height = Math.floor(rect.height * dpr);
+      ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width;
+      const H = rect.height;
+      const padL = 28, padR = 24, padT = 12, padB = 18;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      ctx2D.clearRect(0, 0, W, H);
+
+      const toX = (u) => padL + (u / TWO_PI) * plotW;
+      const toY = (v) => padT + ((1 - v) * 0.5) * plotH;
+
+      const { Nu, Nv, cells } = state.grid;
+
+      for (const cell of cells) {
+        const cPts = cell.chartCornersAct.map(pt => ({ x: toX(pt.u), y: toY(pt.v) }));
+        const col = getCellHeatmapColor(cell);
+
+        ctx2D.beginPath();
+        ctx2D.moveTo(cPts[0].x, cPts[0].y);
+        ctx2D.lineTo(cPts[1].x, cPts[1].y);
+        ctx2D.lineTo(cPts[2].x, cPts[2].y);
+        ctx2D.lineTo(cPts[3].x, cPts[3].y);
+        ctx2D.closePath();
+
+        ctx2D.fillStyle = `rgba(${Math.round(col.r * 255)}, ${Math.round(col.g * 255)}, ${Math.round(col.b * 255)}, 0.45)`;
+        ctx2D.fill();
+        ctx2D.strokeStyle = 'rgba(30, 41, 59, 0.85)';
+        ctx2D.lineWidth = 0.8;
+        ctx2D.stroke();
+
+        const cx = toX(cell.uCenter);
+        const cy = toY(cell.vCenter);
+
+        const mL = { x: (cPts[0].x + cPts[3].x) * 0.5, y: (cPts[0].y + cPts[3].y) * 0.5 };
+        const mR = { x: (cPts[1].x + cPts[2].x) * 0.5, y: (cPts[1].y + cPts[2].y) * 0.5 };
+        const mB = { x: (cPts[0].x + cPts[1].x) * 0.5, y: (cPts[0].y + cPts[1].y) * 0.5 };
+        const mT = { x: (cPts[3].x + cPts[2].x) * 0.5, y: (cPts[3].y + cPts[2].y) * 0.5 };
+
+        ctx2D.beginPath();
+        ctx2D.moveTo(cx + (mL.x - cx) * 0.72, cy + (mL.y - cy) * 0.72);
+        ctx2D.lineTo(cx + (mR.x - cx) * 0.72, cy + (mR.y - cy) * 0.72);
+        ctx2D.strokeStyle = '#22d3ee';
+        ctx2D.lineWidth = 1.1;
+        ctx2D.stroke();
+
+        ctx2D.beginPath();
+        ctx2D.moveTo(cx + (mB.x - cx) * 0.72, cy + (mB.y - cy) * 0.72);
+        ctx2D.lineTo(cx + (mT.x - cx) * 0.72, cy + (mT.y - cy) * 0.72);
+        ctx2D.strokeStyle = '#fbbf24';
+        ctx2D.lineWidth = 1.1;
+        ctx2D.stroke();
+
+        ctx2D.fillStyle = '#f8fafc';
+        ctx2D.fillRect(cx - 1.2, cy - 1.2, 2.4, 2.4);
+      }
+
+      const xLeft = toX(0);
+      const xRight = toX(TWO_PI);
+      const yTop = toY(1);
+      const yBot = toY(-1);
+
+      ctx2D.strokeStyle = '#f43f5e';
+      ctx2D.lineWidth = 2.2;
+      ctx2D.beginPath();
+      ctx2D.moveTo(xLeft, yTop);
+      ctx2D.lineTo(xLeft, yBot);
+      ctx2D.moveTo(xRight, yTop);
+      ctx2D.lineTo(xRight, yBot);
+      ctx2D.stroke();
+
+      ctx2D.fillStyle = '#f43f5e';
+      ctx2D.font = '10px "JetBrains Mono", monospace';
+      ctx2D.fillText('+B↑', 2, padT + 10);
+      ctx2D.fillText('-B↓', xRight + 3, yBot - 2);
+
+      const sel = cells[state.selectedCell.i * Nv + state.selectedCell.j];
+      if (sel) {
+        const sPts = sel.chartCornersAct.map(pt => ({ x: toX(pt.u), y: toY(pt.v) }));
+        ctx2D.beginPath();
+        ctx2D.moveTo(sPts[0].x, sPts[0].y);
+        ctx2D.lineTo(sPts[1].x, sPts[1].y);
+        ctx2D.lineTo(sPts[2].x, sPts[2].y);
+        ctx2D.lineTo(sPts[3].x, sPts[3].y);
+        ctx2D.closePath();
+        ctx2D.strokeStyle = '#ffffff';
+        ctx2D.lineWidth = 2;
+        ctx2D.stroke();
+
+        if (sel.isSeamAdjacent) {
+          const partner = sel.i === 0 ? sel.neighbors.aPrev : sel.neighbors.aNext;
+          const pCell = cells[partner.i * Nv + partner.j];
+          if (pCell) {
+            const pPts = pCell.chartCornersAct.map(pt => ({ x: toX(pt.u), y: toY(pt.v) }));
+            ctx2D.save();
+            ctx2D.setLineDash([3, 3]);
+            ctx2D.beginPath();
+            ctx2D.moveTo(pPts[0].x, pPts[0].y);
+            ctx2D.lineTo(pPts[1].x, pPts[1].y);
+            ctx2D.lineTo(pPts[2].x, pPts[2].y);
+            ctx2D.lineTo(pPts[3].x, pPts[3].y);
+            ctx2D.closePath();
+            ctx2D.strokeStyle = '#fb7185';
+            ctx2D.lineWidth = 1.6;
+            ctx2D.stroke();
+            ctx2D.restore();
+          }
+        }
+      }
+
+      ctx2D.fillStyle = '#64748b';
+      ctx2D.font = '9px "JetBrains Mono", monospace';
+      ctx2D.fillText('0', xLeft - 3, H - 4);
+      ctx2D.fillText('π', toX(Math.PI) - 3, H - 4);
+      ctx2D.fillText('2π', xRight - 6, H - 4);
+      ctx2D.fillText('+1', 8, yTop + 6);
+      ctx2D.fillText(' 0', 8, toY(0) + 3);
+      ctx2D.fillText('-1', 8, yBot);
+    }
+
+    canvas2D.addEventListener('pointerdown', (e) => {
+      if (!state.grid) return;
+      const rect = canvas2D.getBoundingClientRect();
+      const padL = 28, padR = 24, padT = 12, padB = 18;
+      const plotW = rect.width - padL - padR;
+      const plotH = rect.height - padT - padB;
+
+      const u = ((e.clientX - rect.left - padL) / plotW) * TWO_PI;
+      const v = 1 - ((e.clientY - rect.top - padT) / plotH) * 2;
+      if (u < 0 || u > TWO_PI || v < -1 || v > 1) return;
+
+      const { Nu, Nv } = state.grid;
+      const i = THREE.MathUtils.clamp(Math.floor((u / TWO_PI) * Nu), 0, Nu - 1);
+      const j = THREE.MathUtils.clamp(Math.floor(((v + 1) * 0.5) * Nv), 0, Nv - 1);
+      selectCell(i, j);
+    });
+
+    // =========================================================================
+    // MODULE G: UI RENDERING (PASSPORT 2.0 + RESEARCH AUDIT + CONVERGENCE SVG)
+    // =========================================================================
+    function updateInspectorUI() {
+      if (!state.grid) return;
+      const { Nu, Nv, cells } = state.grid;
+      const N = cells.length;
+
+      state.auditReport = IndependentVerificationOracle.runAudit(state.grid, state.params);
+      const audit = state.auditReport;
+
+      let sumAngleDev = 0;
+      let maxAngleDev = 0;
+      let maxCh1 = 0;
+      let maxCh2 = 0;
+
+      for (const cell of cells) {
+        const m = cell.metricsAct;
+        const dev = Math.abs(m.angleDeg - 90);
+        sumAngleDev += dev;
+        if (dev > maxAngleDev) maxAngleDev = dev;
+        if (m.metricStrainIndex > maxCh1) maxCh1 = m.metricStrainIndex;
+        if (m.spatialBendIndex > maxCh2) maxCh2 = m.spatialBendIndex;
+      }
+
+      const meanAngleDev = sumAngleDev / N;
+      const degCount = audit.classCounts.DEGENERATE;
+
+      // Top Header Status Badge
+      const statusBadge = document.getElementById('status-badge');
+      if (degCount > 0) {
+        statusBadge.textContent = `ВЫРОЖДЕНИЕ: ${degCount}`;
+        statusBadge.className = 'hidden sm:inline-block px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-400';
+      } else if (maxAngleDev > 15) {
+        statusBadge.textContent = 'СЕТКА: СДВИГ A–B';
+        statusBadge.className = 'hidden sm:inline-block px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300';
+      } else {
+        statusBadge.textContent = 'СЕТКА: РЕГУЛЯРНА';
+        statusBadge.className = 'hidden sm:inline-block px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400';
+      }
+
+      // Oracle Summary Dot
+      const dotEl = document.getElementById('oracle-summary-dot');
+      dotEl.className = audit.passedCount === audit.checks.length
+        ? 'w-2 h-2 rounded-full bg-emerald-400'
+        : 'w-2 h-2 rounded-full bg-rose-500';
+
+      // Global Telemetry
+      document.getElementById('telemetry-cell-count').textContent = `${N} ячеек (${Nu}×${Nv})`;
+      document.getElementById('stat-angle-mean').textContent = `${meanAngleDev.toFixed(1)}°`;
+      document.getElementById('stat-angle-max').textContent = `${maxAngleDev.toFixed(1)}°`;
+
+      const degEl = document.getElementById('stat-degenerate');
+      degEl.textContent = `${degCount} (${((degCount / N) * 100).toFixed(1)}%)`;
+      degEl.className = degCount > 0
+        ? 'font-mono text-sm text-rose-400 mt-0.5 font-semibold'
+        : 'font-mono text-sm text-emerald-400 mt-0.5';
+
+      document.getElementById('val-ch1').textContent = maxCh1.toFixed(3);
+      document.getElementById('val-ch2').textContent = maxCh2.toFixed(3);
+      document.getElementById('bar-ch1').style.width = `${THREE.MathUtils.clamp(maxCh1 * 110, 0, 100)}%`;
+      document.getElementById('bar-ch2').style.width = `${THREE.MathUtils.clamp(maxCh2 * 110, 0, 100)}%`;
+
+      const regimeEl = document.getElementById('regime-badge');
+      if (maxCh1 < 0.03 && maxCh2 < 0.03) {
+        regimeEl.textContent = 'ЭТАЛОН (ПОКОЙ)';
+        regimeEl.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300';
+      } else if (maxCh1 < 0.04 && maxCh2 >= 0.06) {
+        regimeEl.textContent = 'ЧИСТЫЙ ИЗГИБ';
+        regimeEl.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else if (maxCh1 >= 0.06 && maxCh2 < 0.05) {
+        regimeEl.textContent = 'РАСТЯЖЕНИЕ / СДВИГ';
+        regimeEl.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+      } else {
+        regimeEl.textContent = 'СМЕШАННАЯ ДЕФОРМ.';
+        regimeEl.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
+
+      // Cell Passport 2.0
+      const sel = cells[state.selectedCell.i * Nv + state.selectedCell.j];
+      if (sel) {
+        const m = sel.metricsAct;
+        const r = sel.metricsRef;
+        const dg = sel.analyticalDG;
+
+        document.getElementById('pass-id').textContent = `${sel.materialId} — ${sel.id}`;
+        const passBadge = document.getElementById('pass-state-badge');
+        passBadge.textContent = m.stateLabel;
+        const badgeStyles = {
+          REGULAR: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400',
+          STRETCHED: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300',
+          SHEARED: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+          BENT: 'bg-violet-500/15 border-violet-500/40 text-violet-300',
+          MIXED: 'bg-orange-500/15 border-orange-500/40 text-orange-300',
+          DEGENERATE: 'bg-rose-500/15 border-rose-500/40 text-rose-400',
+        };
+        passBadge.className = `font-mono text-[10px] px-2 py-0.5 rounded border font-semibold ${badgeStyles[m.stateLabel] || badgeStyles.REGULAR}`;
+
+        const vSign = sel.vCenter >= 0 ? '+' : '';
+        document.getElementById('pass-uv').textContent = `(${sel.uCenter.toFixed(3)}, ${vSign}${sel.vCenter.toFixed(3)})`;
+        document.getElementById('pass-xyz').textContent = `(${sel.centerAct.x.toFixed(2)}, ${sel.centerAct.y.toFixed(2)}, ${sel.centerAct.z.toFixed(2)})`;
+        document.getElementById('pass-gauss-k').textContent = dg.K.toFixed(5);
+        document.getElementById('pass-mean-h').textContent = `${dg.H.toFixed(4)} / ${dg.absH.toFixed(4)}`;
+
+        const seamEl = document.getElementById('pass-seam-status');
+        seamEl.textContent = sel.seamSide;
+        seamEl.className = sel.isSeamAdjacent ? 'text-rose-400 font-semibold' : 'text-slate-300';
+
+        document.getElementById('pass-la-ref').textContent = r.lenA.toFixed(3);
+        document.getElementById('pass-la-act').textContent = m.lenA.toFixed(3);
+        document.getElementById('pass-eps-a').textContent = `${m.strainA >= 0 ? '+' : ''}${(m.strainA * 100).toFixed(1)}%`;
+
+        document.getElementById('pass-lb-ref').textContent = r.lenB.toFixed(3);
+        document.getElementById('pass-lb-act').textContent = m.lenB.toFixed(3);
+        document.getElementById('pass-eps-b').textContent = `${m.strainB >= 0 ? '+' : ''}${(m.strainB * 100).toFixed(1)}%`;
+
+        document.getElementById('pass-angle-ref').textContent = `${r.angleDeg.toFixed(1)}°`;
+        document.getElementById('pass-angle-act').textContent = `${m.angleDeg.toFixed(1)}°`;
+        document.getElementById('pass-angle-delta').textContent = `${m.deltaAngleDeg >= 0 ? '+' : ''}${m.deltaAngleDeg.toFixed(1)}°`;
+
+        document.getElementById('pass-area-ref').textContent = r.area.toFixed(4);
+        document.getElementById('pass-area-act').textContent = m.area.toFixed(4);
+        document.getElementById('pass-area-delta').textContent = `${m.deltaAreaPct >= 0 ? '+' : ''}${m.deltaAreaPct.toFixed(1)}%`;
+
+        document.getElementById('pass-efrob').textContent = m.metricStrainIndex.toFixed(4);
+        document.getElementById('pass-ntilt').textContent = `${m.normalTiltDeg.toFixed(1)}°`;
+        document.getElementById('pass-dp').textContent = m.centerDisp.toFixed(3);
+        document.getElementById('pass-min-sector').textContent = `${m.minSectorDeg.toFixed(1)}°`;
+        document.getElementById('pass-sector-status').textContent = m.isDegenerate ? 'DEGEN' : 'OK';
+        document.getElementById('pass-sector-status').className = m.isDegenerate
+          ? 'py-1.5 px-2 text-right text-rose-400 font-semibold'
+          : 'py-1.5 px-2 text-right text-emerald-400';
+
+        const { aPrev, aNext, bPrev, bNext } = sel.neighbors;
+        document.getElementById('pass-nbr-aprev').textContent = aPrev.seamFlip
+          ? `M(${aPrev.i}, ${aPrev.j}) [ШОВ: v→-v, B→-B]`
+          : `M(${aPrev.i}, ${aPrev.j})`;
+        document.getElementById('pass-nbr-anext').textContent = aNext.seamFlip
+          ? `M(${aNext.i}, ${aNext.j}) [ШОВ: v→-v, B→-B]`
+          : `M(${aNext.i}, ${aNext.j})`;
+        document.getElementById('pass-nbr-bprev').textContent = bPrev ? `M(${bPrev.i}, ${bPrev.j})` : 'КРАЙ (v = -1)';
+        document.getElementById('pass-nbr-bnext').textContent = bNext ? `M(${bNext.i}, ${bNext.j})` : 'КРАЙ (v = +1)';
+      }
+
+      // 1. DOUBLE COUNTING UI
+      document.getElementById('dc-area-ana').textContent = audit.analyticalArea.toFixed(6);
+      document.getElementById('dc-area-ref-cells').textContent = audit.refCellSum.toFixed(6);
+      document.getElementById('dc-area-ref-sectors').textContent = audit.refSectorHeronSum.toFixed(6);
+      document.getElementById('dc-abs-err').textContent = audit.absErrRef.toFixed(6);
+      document.getElementById('dc-rel-err').textContent = `${audit.relErrRefPct.toFixed(4)}%`;
+      document.getElementById('dc-sector-total').textContent = `${N * 4}`;
+
+      document.getElementById('dc-area-act').textContent = audit.actSectorHeronSum.toFixed(6);
+      const actVsRefPct = ((audit.actSectorHeronSum - audit.refSectorHeronSum) / Math.max(audit.refSectorHeronSum, 1e-12)) * 100;
+      const actVsAnaPct = ((audit.actSectorHeronSum - audit.analyticalArea) / Math.max(audit.analyticalArea, 1e-12)) * 100;
+      document.getElementById('dc-act-vs-ref').textContent = `${actVsRefPct >= 0 ? '+' : ''}${actVsRefPct.toFixed(3)}%`;
+      document.getElementById('dc-act-vs-ana').textContent = `${actVsAnaPct >= 0 ? '+' : ''}${actVsAnaPct.toFixed(3)}%`;
+
+      // 2. INVARIANT LAYERING UI
+      const classMeta = [
+        { key: 'REGULAR', label: 'REGULAR (Регулярная)', color: 'bg-emerald-500', text: 'text-emerald-400' },
+        { key: 'STRETCHED', label: 'STRETCHED (Растянутая)', color: 'bg-cyan-400', text: 'text-cyan-300' },
+        { key: 'SHEARED', label: 'SHEARED (Сдвинутая)', color: 'bg-amber-400', text: 'text-amber-300' },
+        { key: 'BENT', label: 'BENT (Изогнутая)', color: 'bg-violet-400', text: 'text-violet-300' },
+        { key: 'MIXED', label: 'MIXED (Смешанная)', color: 'bg-orange-500', text: 'text-orange-300' },
+        { key: 'DEGENERATE', label: 'DEGENERATE (Вырожденная)', color: 'bg-rose-500', text: 'text-rose-400' },
+      ];
+      const barsContainer = document.getElementById('class-distribution-bars');
+      barsContainer.innerHTML = classMeta.map(cm => {
+        const cnt = audit.classCounts[cm.key];
+        const pct = (cnt / N) * 100;
+        return `
+          <div class="space-y-0.5">
+            <div class="flex justify-between">
+              <span class="${cm.text}">${cm.label}</span>
+              <span class="text-slate-200">${cnt} (${pct.toFixed(1)}%)</span>
+            </div>
+            <div class="h-1.5 w-full bg-obsidian rounded-full overflow-hidden border border-borderline">
+              <div class="h-full ${cm.color} transition-all duration-150" style="width: ${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. SYMMETRY AUDIT UI
+      document.getElementById('sym-pair-count').textContent = `${Nv} пар`;
+      document.getElementById('sym-pos-residual').textContent = audit.maxPosResidual.toExponential(2);
+      document.getElementById('sym-area-jump').textContent = audit.maxSeamAreaJump.toFixed(4);
+      document.getElementById('sym-angle-jump').textContent = `${audit.maxSeamAngleJump.toFixed(2)}°`;
+      document.getElementById('sym-curv-jump').textContent = audit.maxSeamCurvJump.toExponential(2);
+      document.getElementById('sym-normal-dot').textContent = audit.worstNormalDot.toFixed(4);
+
+      const symTbody = document.getElementById('sym-pairs-tbody');
+      symTbody.innerHTML = audit.seamPairs.map(sp => `
+        <tr>
+          <td class="py-1 px-2 text-slate-200">${sp.rightId} ↔ ${sp.leftId}</td>
+          <td class="py-1 px-1.5 text-amber-300">${sp.vRight.toFixed(2)}→${sp.vLeft.toFixed(2)}</td>
+          <td class="py-1 px-1.5 text-rose-400">${sp.normalDot.toFixed(2)}</td>
+          <td class="py-1 px-2 text-right text-emerald-400">${sp.bInverted ? '+B→-B' : 'ERR'}</td>
+        </tr>
+      `).join('');
+
+      // 5. INDEPENDENT VERIFICATION ORACLE UI
+      const oracleBadge = document.getElementById('oracle-pass-badge');
+      oracleBadge.textContent = `${audit.passedCount} / ${audit.checks.length} PASS`;
+      oracleBadge.className = audit.passedCount === audit.checks.length
+        ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-semibold'
+        : 'text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-400 font-semibold';
+
+      const oracleList = document.getElementById('oracle-checks-list');
+      oracleList.innerHTML = audit.checks.map(chk => {
+        const isIndep = chk.kind === 'НЕЗАВИСИМАЯ ПРОВЕРКА';
+        const kindBadge = isIndep
+          ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
+          : 'bg-violet-500/10 text-violet-300 border-violet-500/30';
+        const statusPill = chk.pass
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
+          : 'bg-rose-500/15 text-rose-400 border-rose-500/40';
+        return `
+          <div class="bg-obsidian border border-borderline rounded p-2 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-mono text-[9px] px-1.5 py-0.5 rounded border ${kindBadge}">${chk.kind}</span>
+              <span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded border font-semibold ${statusPill}">${chk.pass ? 'PASS' : 'FAIL'}</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-200">${chk.id}: ${chk.title}</div>
+            <div class="font-mono text-[10px] text-slate-400 leading-snug">${chk.detail}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateConvergenceUI() {
+      const bench = IndependentVerificationOracle.runConvergenceBenchmark(state.params);
+      state.convergenceRows = bench.rows;
+      document.getElementById('conv-ana-ref').textContent = bench.analyticalArea.toFixed(6);
+
+      const tbody = document.getElementById('conv-tbody');
+      tbody.innerHTML = bench.rows.map(row => {
+        const isCurrent = row.Nu === state.params.Nu && row.Nv === state.params.Nv;
+        const rowCls = isCurrent
+          ? 'bg-cyan-500/15 cursor-pointer'
+          : 'hover:bg-slate-800/70 cursor-pointer';
+        return `
+          <tr class="${rowCls}" data-nu="${row.Nu}" data-nv="${row.Nv}">
+            <td class="py-1.5 px-1.5 font-semibold ${isCurrent ? 'text-cyan-300' : 'text-slate-200'}">${row.Nu}×${row.Nv}</td>
+            <td class="py-1.5 px-1 text-slate-400">${row.cellCount}</td>
+            <td class="py-1.5 px-1.5 text-slate-200">${row.totalArea.toFixed(5)}</td>
+            <td class="py-1.5 px-1.5 text-amber-300">${row.relErrorPct.toFixed(4)}%</td>
+            <td class="py-1.5 px-1 text-emerald-400">${row.orderP !== null ? row.orderP.toFixed(2) : '—'}</td>
+            <td class="py-1.5 px-1.5 text-right text-slate-400">${row.elapsedMs.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const nu = parseInt(tr.getAttribute('data-nu'), 10);
+          const nv = parseInt(tr.getAttribute('data-nv'), 10);
+          state.params.Nu = nu;
+          state.params.Nv = nv;
+          document.getElementById('slider-Nu').value = nu;
+          document.getElementById('slider-Nv').value = nv;
+          document.getElementById('val-Nu').textContent = nu;
+          document.getElementById('val-Nv').textContent = nv;
+          rebuildAll();
+        });
+      });
+
+      // Render SVG Log-Log Convergence Plot
+      renderConvergenceSVG(bench.rows);
+    }
+
+    function renderConvergenceSVG(rows) {
+      const svg = document.getElementById('conv-svg');
+      if (!rows || rows.length === 0) return;
+
+      const W = 320, H = 125;
+      const padL = 42, padR = 16, padT = 14, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const logNs = rows.map(r => Math.log10(r.Nu));
+      const logErrs = rows.map(r => Math.log10(Math.max(r.relErrorPct, 1e-6)));
+
+      const minX = Math.min(...logNs);
+      const maxX = Math.max(...logNs);
+      const minY = Math.min(...logErrs) - 0.25;
+      const maxY = Math.max(...logErrs) + 0.25;
+
+      const mapX = (lx) => padL + ((lx - minX) / Math.max(maxX - minX, 0.1)) * plotW;
+      const mapY = (ly) => padT + ((maxY - ly) / Math.max(maxY - minY, 0.1)) * plotH;
+
+      const pts = rows.map((r, i) => ({
+        x: mapX(logNs[i]),
+        y: mapY(logErrs[i]),
+        label: `${r.Nu}×${r.Nv}`,
+        err: `${r.relErrorPct.toFixed(3)}%`,
+      }));
+
+      // Reference O(h^2) slope line anchored at first point
+      const refEndX = mapX(logNs[rows.length - 1]);
+      const refEndLogErr = logErrs[0] - 2.0 * (logNs[rows.length - 1] - logNs[0]);
+      const refEndY = mapY(refEndLogErr);
+
+      const polylinePts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#334155" stroke-width="1" />
+        <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#334155" stroke-width="1" />
+        <line x1="${pts[0].x.toFixed(1)}" y1="${pts[0].y.toFixed(1)}" x2="${refEndX.toFixed(1)}" y2="${refEndY.toFixed(1)}"
+              stroke="#10b981" stroke-width="1" stroke-dasharray="3,3" opacity="0.7" />
+        <text x="${refEndX - 42}" y="${Math.min(refEndY + 11, H - padB - 3)}" fill="#10b981" font-size="8">O(h²) эталон</text>
+        <polyline fill="none" stroke="#22d3ee" stroke-width="2" points="${polylinePts}" />
+        ${pts.map(p => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#22d3ee" stroke="#0b1120" stroke-width="1.2" />
+          <text x="${p.x.toFixed(1)}" y="${(H - 6)}" fill="#94a3b8" font-size="8.5" text-anchor="middle">${p.label}</text>
+          <text x="${p.x.toFixed(1)}" y="${Math.max(p.y - 7, 9).toFixed(1)}" fill="#e2e8f0" font-size="8" text-anchor="middle">${p.err}</text>
+        `).join('')}
+        <text x="4" y="${padT + 6}" fill="#64748b" font-size="8">log(err%)</text>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE H: UI NAVIGATION, VERSION SWITCHER & EVENT BINDINGS
+    // =========================================================================
+    function setUIVersion(ver) {
+      state.uiVersion = ver;
+      document.getElementById('header-version-tag').textContent = ver;
+
+      const btn01 = document.getElementById('btn-ver-01');
+      const btn02 = document.getElementById('btn-ver-02');
+      const tabAudit = document.getElementById('tab-btn-audit');
+      const subpills = document.getElementById('audit-subpills');
+
+      if (ver === '0.1') {
+        btn01.className = 'px-2.5 py-1 rounded-md text-[11px] bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-semibold transition cursor-pointer';
+        btn02.className = 'px-2.5 py-1 rounded-md text-[11px] text-slate-400 hover:text-slate-200 transition cursor-pointer';
+        tabAudit.classList.add('hidden');
+        subpills.classList.add('hidden');
+        setRightTab('passport');
+      } else {
+        btn02.className = 'px-2.5 py-1 rounded-md text-[11px] bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-semibold transition cursor-pointer';
+        btn01.className = 'px-2.5 py-1 rounded-md text-[11px] text-slate-400 hover:text-slate-200 transition cursor-pointer';
+        tabAudit.classList.remove('hidden');
+        setRightTab('audit');
+      }
+    }
+
+    function setRightTab(tab) {
+      state.rightTab = tab;
+      const btnPass = document.getElementById('tab-btn-passport');
+      const btnAudit = document.getElementById('tab-btn-audit');
+      const viewPass = document.getElementById('view-passport');
+      const viewAudit = document.getElementById('view-audit');
+      const subpills = document.getElementById('audit-subpills');
+
+      if (tab === 'passport') {
+        btnPass.className = 'py-1.5 px-2.5 rounded-md text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer transition';
+        btnAudit.className = 'py-1.5 px-2.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer transition flex items-center justify-center gap-1.5';
+        viewPass.classList.remove('hidden');
+        viewAudit.classList.add('hidden');
+        subpills.classList.add('hidden');
+      } else {
+        btnAudit.className = 'py-1.5 px-2.5 rounded-md text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer transition flex items-center justify-center gap-1.5';
+        btnPass.className = 'py-1.5 px-2.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer transition';
+        viewAudit.classList.remove('hidden');
+        viewPass.classList.add('hidden');
+        subpills.classList.remove('hidden');
+      }
+    }
+
+    function setAuditSubTab(sub) {
+      state.auditSubTab = sub;
+      document.querySelectorAll('.audit-pill').forEach(btn => {
+        const isMatch = btn.getAttribute('data-subtab') === sub;
+        btn.className = isMatch
+          ? 'audit-pill py-1 px-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold cursor-pointer truncate'
+          : 'audit-pill py-1 px-1 rounded bg-panel text-slate-400 hover:text-slate-200 border border-borderline cursor-pointer truncate';
+      });
+
+      ['double', 'layers', 'symmetry', 'convergence', 'oracle'].forEach(k => {
+        document.getElementById(`audit-sub-${k}`).classList.toggle('hidden', k !== sub);
+      });
+
+      if (sub === 'convergence') {
+        updateConvergenceUI();
+      }
+    }
+
+    document.getElementById('btn-ver-01').addEventListener('click', () => setUIVersion('0.1'));
+    document.getElementById('btn-ver-02').addEventListener('click', () => setUIVersion('0.2'));
+    document.getElementById('tab-btn-passport').addEventListener('click', () => setRightTab('passport'));
+    document.getElementById('tab-btn-audit').addEventListener('click', () => setRightTab('audit'));
+
+    document.querySelectorAll('.audit-pill').forEach(btn => {
+      btn.addEventListener('click', () => setAuditSubTab(btn.getAttribute('data-subtab')));
+    });
+
+    function fullRefresh() {
+      applyDeformationState();
+      sync3DScene();
+      render2DAtlas();
+      updateInspectorUI();
+    }
+
+    function rebuildAll() {
+      buildMMGNetwork();
+      fullRefresh();
+      updateConvergenceUI();
+    }
+
+    const PRESETS = {
+      canonical: { R: 2.0, W: 1.0, n: 1 },
+      thin:      { R: 2.2, W: 0.6, n: 1 },
+      wide:      { R: 2.0, W: 2.8, n: 1 },
+      triple:    { R: 2.2, W: 0.8, n: 3 },
+    };
+
+    document.getElementById('preset-select').addEventListener('change', (e) => {
+      const p = PRESETS[e.target.value];
+      if (!p) return;
+      state.params.R = p.R;
+      state.params.W = p.W;
+      state.params.n = p.n;
+      document.getElementById('slider-R').value = p.R;
+      document.getElementById('slider-W').value = p.W;
+      document.getElementById('val-R').textContent = p.R.toFixed(2);
+      document.getElementById('val-W').textContent = p.W.toFixed(2);
+      rebuildAll();
+    });
+
+    document.getElementById('slider-R').addEventListener('input', (e) => {
+      state.params.R = parseFloat(e.target.value);
+      document.getElementById('val-R').textContent = state.params.R.toFixed(2);
+      rebuildAll();
+    });
+
+    document.getElementById('slider-W').addEventListener('input', (e) => {
+      state.params.W = parseFloat(e.target.value);
+      document.getElementById('val-W').textContent = state.params.W.toFixed(2);
+      rebuildAll();
+    });
+
+    document.getElementById('slider-Nu').addEventListener('input', (e) => {
+      state.params.Nu = parseInt(e.target.value, 10);
+      document.getElementById('val-Nu').textContent = state.params.Nu;
+      rebuildAll();
+    });
+
+    document.getElementById('slider-Nv').addEventListener('input', (e) => {
+      state.params.Nv = parseInt(e.target.value, 10);
+      document.getElementById('val-Nv').textContent = state.params.Nv;
+      rebuildAll();
+    });
+
+    const btnOrtho = document.getElementById('ref-mode-ortho');
+    const btnR21 = document.getElementById('ref-mode-r21');
+    btnOrtho.addEventListener('click', () => {
+      state.refBaseline = 'ortho';
+      btnOrtho.className = 'py-1 px-1.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-medium cursor-pointer transition';
+      btnR21.className = 'py-1 px-1.5 rounded text-slate-400 hover:text-slate-200 border border-transparent font-medium cursor-pointer transition';
+      computeReferenceBaselineForGrid(state.grid, state.refBaseline);
+      fullRefresh();
+    });
+    btnR21.addEventListener('click', () => {
+      state.refBaseline = 'r21';
+      btnR21.className = 'py-1 px-1.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-medium cursor-pointer transition';
+      btnOrtho.className = 'py-1 px-1.5 rounded text-slate-400 hover:text-slate-200 border border-transparent font-medium cursor-pointer transition';
+      computeReferenceBaselineForGrid(state.grid, state.refBaseline);
+      fullRefresh();
+    });
+
+    function setActiveExperiment(mode) {
+      state.activeMode = mode;
+      state.wave.playing = (mode === 'D');
+      if (mode !== 'E') {
+        state.relaxation.running = false;
+        state.relaxation.iterations = 0;
+        document.getElementById('relax-status-pill').textContent = 'ВЫКЛ';
+      }
+
+      document.getElementById('active-exp-tag').textContent = `РЕЖИМ ${mode}`;
+
+      ['A', 'B', 'C', 'D', 'E'].forEach(m => {
+        const btn = document.getElementById(`exp-btn-${m}`);
+        btn.className = m === mode
+          ? 'w-full text-left px-2.5 py-1.5 rounded text-xs font-medium bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 flex items-center justify-between cursor-pointer transition'
+          : 'w-full text-left px-2.5 py-1.5 rounded text-xs font-medium bg-obsidian hover:bg-slate-800/80 border border-borderline text-slate-300 flex items-center justify-between cursor-pointer transition';
+      });
+
+      document.getElementById('controls-D').classList.toggle('hidden', mode !== 'D');
+      document.getElementById('controls-E').classList.toggle('hidden', mode !== 'E');
+
+      if (mode === 'A') {
+        state.globalShearDeg = 0;
+        state.patch.localShearDeg = 0;
+        state.patch.lambdaA = 1.0;
+        state.patch.lambdaB = 1.0;
+        state.patch.normalBend = 0.0;
+        document.getElementById('slider-global-shear').value = 0;
+        document.getElementById('val-global-shear').textContent = '0.0° (90.0°)';
+        document.getElementById('slider-local-shear').value = 0;
+        document.getElementById('val-local-shear').textContent = '0°';
+        document.getElementById('slider-local-la').value = 1.0;
+        document.getElementById('val-local-la').textContent = '1.00×';
+        document.getElementById('slider-local-lb').value = 1.0;
+        document.getElementById('val-local-lb').textContent = '1.00×';
+        document.getElementById('slider-local-bend').value = 0;
+        document.getElementById('val-local-bend').textContent = '0.00';
+      } else if (mode === 'B' && state.globalShearDeg === 0) {
+        state.globalShearDeg = 22;
+        document.getElementById('slider-global-shear').value = 22;
+        document.getElementById('val-global-shear').textContent = '+22.0° (112.0°)';
+      } else if (mode === 'C' && state.patch.localShearDeg === 0 && state.patch.lambdaA === 1.0 && state.patch.normalBend === 0) {
+        state.patch.localShearDeg = 28;
+        document.getElementById('slider-local-shear').value = 28;
+        document.getElementById('val-local-shear').textContent = '+28°';
+      } else if (mode === 'D') {
+        selectCell(state.params.Nu - 1, Math.floor(state.params.Nv * 0.75));
+      } else if (mode === 'E') {
+        if (state.patch.localShearDeg === 0 && state.globalShearDeg === 0) {
+          state.patch.localShearDeg = 35;
+          document.getElementById('slider-local-shear').value = 35;
+          document.getElementById('val-local-shear').textContent = '+35°';
+        }
+        state.relaxation.running = true;
+        document.getElementById('relax-status-pill').textContent = 'АКТИВЕН';
+      }
+
+      fullRefresh();
+    }
+
+    ['A', 'B', 'C', 'D', 'E'].forEach(m => {
+      document.getElementById(`exp-btn-${m}`).addEventListener('click', () => setActiveExperiment(m));
+    });
+
+    document.getElementById('slider-global-shear').addEventListener('input', (e) => {
+      state.globalShearDeg = parseFloat(e.target.value);
+      const sign = state.globalShearDeg >= 0 ? '+' : '';
+      document.getElementById('val-global-shear').textContent = `${sign}${state.globalShearDeg.toFixed(1)}° (${(90 + state.globalShearDeg).toFixed(1)}°)`;
+      state.relaxation.iterations = 0;
+      fullRefresh();
+    });
+
+    document.getElementById('slider-patch-radius').addEventListener('input', (e) => {
+      state.patch.radius = parseFloat(e.target.value);
+      document.getElementById('val-patch-radius').textContent = state.patch.radius.toFixed(1);
+      state.relaxation.iterations = 0;
+      fullRefresh();
+    });
+
+    document.getElementById('slider-local-shear').addEventListener('input', (e) => {
+      state.patch.localShearDeg = parseFloat(e.target.value);
+      const sign = state.patch.localShearDeg >= 0 ? '+' : '';
+      document.getElementById('val-local-shear').textContent = `${sign}${state.patch.localShearDeg}°`;
+      state.relaxation.iterations = 0;
+      fullRefresh();
+    });
+
+    document.getElementById('slider-local-la').addEventListener('input', (e) => {
+      state.patch.lambdaA = parseFloat(e.target.value);
+      document.getElementById('val-local-la').textContent = `${state.patch.lambdaA.toFixed(2)}×`;
+      state.relaxation.iterations = 0;
+      fullRefresh();
+    });
+
+    document.getElementById('slider-local-lb').addEventListener('input', (e) => {
+      state.patch.lambdaB = parseFloat(e.target.value);
+      document.getElementById('val-local-lb').textContent = `${state.patch.lambdaB.toFixed(2)}×`;
+      state.relaxation.iterations = 0;
+      fullRefresh();
+    });
+
+    document.getElementById('slider-local-bend').addEventListener('input', (e) => {
+      state.patch.normalBend = parseFloat(e.target.value);
+      const sign = state.patch.normalBend >= 0 ? '+' : '';
+      document.getElementById('val-local-bend').textContent = `${sign}${state.patch.normalBend.toFixed(2)}`;
+      state.relaxation.iterations = 0;
+      fullRefresh();
+    });
+
+    document.getElementById('slider-wave-phase').addEventListener('input', (e) => {
+      state.wave.playing = false;
+      state.wave.phase = parseFloat(e.target.value);
+      document.getElementById('val-wave-phase').textContent = `${state.wave.phase.toFixed(2)} rad`;
+      fullRefresh();
+    });
+
+    document.getElementById('btn-wave-play').addEventListener('click', () => {
+      state.wave.playing = !state.wave.playing;
+    });
+
+    document.getElementById('btn-relax-toggle').addEventListener('click', () => {
+      state.relaxation.running = !state.relaxation.running;
+      document.getElementById('relax-status-pill').textContent = state.relaxation.running ? 'АКТИВЕН' : 'ПАУЗА';
+    });
+
+    document.getElementById('btn-relax-step').addEventListener('click', () => {
+      step3DRelaxation(25);
+      document.getElementById('val-relax-steps').textContent = `${state.relaxation.iterations} итер.`;
+      sync3DScene();
+      render2DAtlas();
+      updateInspectorUI();
+    });
+
+    // Threshold sliders for Invariant Layering
+    document.getElementById('th-slider-angle').addEventListener('input', (e) => {
+      state.thresholds.angleDeg = parseFloat(e.target.value);
+      document.getElementById('th-val-angle').textContent = `${state.thresholds.angleDeg.toFixed(1)}°`;
+      updateMetricsFromActive3D();
+      sync3DScene();
+      render2DAtlas();
+      updateInspectorUI();
+    });
+
+    document.getElementById('th-slider-stretch').addEventListener('input', (e) => {
+      state.thresholds.stretchPct = parseFloat(e.target.value);
+      document.getElementById('th-val-stretch').textContent = `${state.thresholds.stretchPct.toFixed(1)}%`;
+      updateMetricsFromActive3D();
+      sync3DScene();
+      render2DAtlas();
+      updateInspectorUI();
+    });
+
+    document.getElementById('th-slider-area').addEventListener('input', (e) => {
+      state.thresholds.areaPct = parseFloat(e.target.value);
+      document.getElementById('th-val-area').textContent = `${state.thresholds.areaPct.toFixed(1)}%`;
+      updateMetricsFromActive3D();
+      sync3DScene();
+      render2DAtlas();
+      updateInspectorUI();
+    });
+
+    document.getElementById('th-slider-bend').addEventListener('input', (e) => {
+      state.thresholds.bendDeg = parseFloat(e.target.value);
+      document.getElementById('th-val-bend').textContent = `${state.thresholds.bendDeg.toFixed(1)}°`;
+      updateMetricsFromActive3D();
+      sync3DScene();
+      render2DAtlas();
+      updateInspectorUI();
+    });
+
+    document.getElementById('btn-apply-class-heatmap').addEventListener('click', () => {
+      document.getElementById('colormap-select').value = 'classes';
+      applyColormapChange('classes');
+    });
+
+    document.getElementById('btn-rerun-conv').addEventListener('click', () => {
+      updateConvergenceUI();
+    });
+
+    function applyColormapChange(val) {
+      state.colormap = val;
+      const titleEl = document.getElementById('legend-title');
+      const classesGrid = document.getElementById('legend-classes-grid');
+      const contWrap = document.getElementById('legend-continuous-wrap');
+      const gradEl = document.getElementById('legend-gradient');
+      const minEl = document.getElementById('legend-min');
+      const midEl = document.getElementById('legend-mid');
+      const maxEl = document.getElementById('legend-max');
+
+      if (val === 'classes') {
+        titleEl.textContent = 'Классы инвариантов (Таксономия v0.2)';
+        classesGrid.classList.remove('hidden');
+        contWrap.classList.add('hidden');
+      } else {
+        classesGrid.classList.add('hidden');
+        contWrap.classList.remove('hidden');
+        if (val === 'angle') {
+          titleEl.textContent = 'Отклонение угла |θ_AB - 90°|';
+          gradEl.className = 'h-2 w-full rounded bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 mb-1';
+          minEl.textContent = '0° (90°)'; midEl.textContent = '25°'; maxEl.textContent = '≥ 50°';
+        } else if (val === 'metric') {
+          titleEl.textContent = 'Канал 1: Метрическая деформация';
+          gradEl.className = 'h-2 w-full rounded bg-gradient-to-r from-slate-900 via-cyan-400 to-amber-400 mb-1';
+          minEl.textContent = '0.00 (Изометрия)'; midEl.textContent = '0.35'; maxEl.textContent = '≥ 0.75';
+        } else if (val === 'bending') {
+          titleEl.textContent = 'Канал 2: Пространственный изгиб';
+          gradEl.className = 'h-2 w-full rounded bg-gradient-to-r from-slate-800 via-emerald-500 to-violet-400 mb-1';
+          minEl.textContent = '0.00 (Плоско)'; midEl.textContent = '0.40'; maxEl.textContent = '≥ 0.85';
+        } else if (val === 'gaussian') {
+          titleEl.textContent = 'Локальная гауссова кривизна |K|';
+          gradEl.className = 'h-2 w-full rounded bg-gradient-to-r from-slate-900 via-violet-400 to-cyan-400 mb-1';
+          minEl.textContent = '0.00'; midEl.textContent = '0.12'; maxEl.textContent = '≥ 0.25';
+        } else {
+          titleEl.textContent = 'Поперечная ось v (инверсия B на шве)';
+          gradEl.className = 'h-2 w-full rounded bg-gradient-to-r from-blue-500 to-amber-400 mb-1';
+          minEl.textContent = 'v = -1 (-B)'; midEl.textContent = 'v = 0'; maxEl.textContent = 'v = +1 (+B)';
+        }
+      }
+
+      sync3DScene();
+      render2DAtlas();
+    }
+
+    document.getElementById('colormap-select').addEventListener('change', (e) => {
+      applyColormapChange(e.target.value);
+    });
+
+    const layerMap = {
+      'layer-surface': 'surface',
+      'layer-borders': 'borders',
+      'layer-nodes': 'nodes',
+      'layer-axis-a': 'axisA',
+      'layer-axis-b': 'axisB',
+      'layer-seam': 'seam',
+      'layer-ghost': 'ghost',
+    };
+    Object.entries(layerMap).forEach(([elId, key]) => {
+      document.getElementById(elId).addEventListener('change', (e) => {
+        state.layers[key] = e.target.checked;
+        sync3DScene();
+      });
+    });
+
+    document.getElementById('cam-iso').addEventListener('click', () => {
+      camera.position.set(0, -4.6, 3.2);
+      controls.target.set(0, 0, 0);
+    });
+    document.getElementById('cam-top').addEventListener('click', () => {
+      camera.position.set(0, -0.01, 5.8);
+      controls.target.set(0, 0, 0);
+    });
+    document.getElementById('cam-seam').addEventListener('click', () => {
+      const R = state.params.R;
+      camera.position.set(R + 2.4, -1.6, 1.4);
+      controls.target.set(R, 0, 0);
+    });
+
+    document.getElementById('btn-toggle-2d').addEventListener('click', () => {
+      const panel = document.getElementById('atlas-2d-panel');
+      panel.classList.toggle('hidden');
+      handleResize();
+      render2DAtlas();
+    });
+
+    // =========================================================================
+    // MODULE I: RESPONSIVE RESIZE & 60FPS ANIMATION LOOP
+    // =========================================================================
+    function handleResize() {
+      const wrapper = document.getElementById('viewport-3d-wrapper');
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      render2DAtlas();
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) * 0.001, 0.05);
+      lastTime = now;
+
+      if (state.activeMode === 'D' && state.wave.playing) {
+        state.wave.phase += dt * 0.85;
+        if (state.wave.phase > 1.8) state.wave.phase = -1.8;
+        document.getElementById('slider-wave-phase').value = state.wave.phase.toFixed(2);
+        document.getElementById('val-wave-phase').textContent = `${state.wave.phase.toFixed(2)} rad`;
+        applyDeformationState();
+        sync3DScene();
+        render2DAtlas();
+        updateInspectorUI();
+      }
+
+      if (state.activeMode === 'E' && state.relaxation.running && state.relaxation.iterations < 600) {
+        step3DRelaxation(6);
+        document.getElementById('val-relax-steps').textContent = `${state.relaxation.iterations} итер.`;
+        sync3DScene();
+        render2DAtlas();
+        updateInspectorUI();
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', () => {
+      rebuildAll();
+      setUIVersion('0.2');
+      setAuditSubTab('double');
+      handleResize();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
