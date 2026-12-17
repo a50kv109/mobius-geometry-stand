@@ -148,3 +148,67 @@
 2. **Лицензирование:** выбрать лицензию (например, согласовать с существующими заголовками `SPDX-License-Identifier: Apache-2.0` или сменить на выбранную владельцем) и добавить файл `LICENSE`.
 3. **Защита ветки `main` и Releases:** включить branch protection с обязательным прохождением workflow `MMG Verification CI` и при желании оформить первый GitHub Release для контрольной точки `MMG M1.0.1 + Onboarding v1.0`.
 4. **Следующий исследовательский шаг:** после синхронизации и прохождения CI на GitHub принять отдельное решение о старте этапа **M2 (Multi-Method Geometry Engine)** или проведении эксперимента **E-02**.
+
+---
+
+## 12. Дополнение Reconciliation v1.1 — Сверка цепочки доставки (Google AI Studio → GitHub → ZIP)
+
+**Дата сверки:** 17 декабря 2026 (`10:09 UTC` / `02:09 PST`)
+
+### 12.1. Установленная причина расхождения между рабочим деревом и скачанным ZIP
+
+Повторная инвентаризация рабочего дерева Google AI Studio (`/app/applet`) подтвердила:
+
+1. **Все файлы Onboarding v1.0 реально существуют на диске в рабочем дереве Google AI Studio** (созданы/обновлены в `09:40–09:45 UTC`):
+   - `docs/AI_AGENT_GUIDE.md` (`18 808` байт);
+   - `CONTRIBUTING.md` (`5 799` байт);
+   - `docs/research/DOCUMENTATION_ONBOARDING_V1_REPORT.md`;
+   - `.github/workflows/ci.yml` (`1 190` байт);
+   - `scripts/runGoldenTests.ts` (`1 200` байт) и `scripts/verifyBaselineManifest.ts` (`2 166` байт);
+   - `package.json` (`1 482` байт — содержит все 6 новых команд `test`, `test:grvl`, `test:e01`, `run:e01`, `test:golden`, `verify:baseline`);
+   - согласованные `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `docs/ROADMAP_RESEARCH.md`, `docs/research/README.md`, `docs/verification/README.md`, `docs/architecture/README.md`, `docs/architecture/VERIFICATION_STATUS.md`, `docs/mathematics/README.md`;
+   - единственный lock-файл — `bun.lock` (`package-lock.json` отсутствует).
+2. **Почему их не было в скачанном с GitHub ZIP:**
+   - Контейнер рабочего пространства Google AI Studio Build **не является Git-репозиторием** (`git status` → `fatal: not a git repository: .git`), и агент не имеет прямого доступа для выполнения `git commit` / `git push` в удалённый репозиторий GitHub.
+   - Последний коммит в ветке `main` на GitHub — `7d70a0c94dc07815e93c3ea0cf6198d48d88f206` (`feat(grvl): add M1.0.1 epistemic taxonomy and pairwise residuals`) — был опубликован в **`09:25 UTC`**, то есть **за 15–20 минут до создания файлов Onboarding v1.0** (`09:40–09:45 UTC`).
+   - Соответственно, изменения Onboarding v1.0 находились только в локальном рабочем дереве Google AI Studio и **ещё не были отправлены (push/sync) на GitHub** на момент скачивания ZIP.
+
+### 12.2. Статус Git commit SHA и ветки
+
+- **Текущая ветка / коммит в контейнере AI Studio:** локального `.git` в контейнере нет (`NO_GIT_REPO`), поэтому агент **не может** сгенерировать или сообщить новый commit SHA до фактической публикации через панель GitHub в Google AI Studio.
+- **Ожидаемое действие владельца:** выполнить синхронизацию/отправку текущего рабочего дерева в ветку `main` через встроенную кнопку **GitHub** в Google AI Studio, после чего зафиксировать присвоенный GitHub новый commit SHA и проверить, что в новом ZIP присутствуют все 16 файлов из таблицы ниже (включая скрытый каталог `.github/workflows/ci.yml`).
+
+### 12.3. Контрольный реестр SHA-256 файлов этапа Onboarding v1.0 / Reconciliation v1.1
+
+После публикации на GitHub и скачивания нового ZIP каждый из 15 файлов ниже может быть сверен побайтно по SHA-256 (16-й файл — сам настоящий отчёт `docs/research/DOCUMENTATION_ONBOARDING_V1_REPORT.md`):
+
+| Файл | Тип | SHA-256 (в рабочем дереве AI Studio) |
+|---|---|---|
+| `README.md` | Обновлён | `0500a670032dbe4f85152e5fac6eca4f2fb10d22789a0b7dbda965770d74a019` |
+| `CHANGELOG.md` | Обновлён | `71d1c172fb3d24fe915a34884463dcaa2706cf63c83ea4d3fe7b1d4a132592f0` |
+| `ROADMAP.md` | Обновлён | `68c61f6a4e30160d3e45a6660d0747eb3901db26c36881f11e0d77b385dba05a` |
+| `CONTRIBUTING.md` | Создан | `0cfc3dd82290029b6beed14f8606862d4a6acf5c4603b537351de584079cf828` |
+| `package.json` | Обновлён | `632f42b9ec9d8b6c6c5960278df9714cfd6302eb15f62c9eace0682fda476a94` |
+| `.github/workflows/ci.yml` | Создан | `7f22f386d49eb88eb9fe3612e4e066684aa50b93e7bf8c7b72fc8ed29b20664b` |
+| `scripts/runGoldenTests.ts` | Создан | `fcee004416790b9d786822f9287482afe26f8c64ca2dab9afe48d8e7f8f5694c` |
+| `scripts/verifyBaselineManifest.ts` | Создан | `eb0fd2ef43f841bbc1c6f8f1a368af6538ed2296cfbce0a8f1193b8ece9616aa` |
+| `docs/AI_AGENT_GUIDE.md` | Создан | `c7d71637da8d713a6ae4b5bc6d4d7c04e79c7d4fbfe2280c1271c38bcd751c9b` |
+| `docs/ROADMAP_RESEARCH.md` | Обновлён | `768012d067dfa2e22a87e282bddcc01efc91403b49802ab2a608c4c2e2f2a230` |
+| `docs/architecture/README.md` | Обновлён | `ac8f9b00b2f4de4aeebd4faa0cd62a60f1f5b0aa1ea4ad3dd9a340192c33377b` |
+| `docs/architecture/VERIFICATION_STATUS.md` | Обновлён | `4ff0b1fc42c064461aabe141af633e0ea6003250e57570116af0052b39b100c8` |
+| `docs/mathematics/README.md` | Обновлён | `eaebe45df5a8e23d94068d41c624d00809651f522459cefa177dacf432125c25` |
+| `docs/research/README.md` | Обновлён | `b2be6bbc2a9e46c2bc42976a7b29238de6a5c03c66a0c7452659cc57e16d331e` |
+| `docs/verification/README.md` | Обновлён | `9090dc4a78b827b2cbc320a9457960a67d5a446ebe90b67a77b7ea615a935688` |
+
+### 12.4. Повторная верификация в ходе Reconciliation v1.1
+
+Все проверки повторно выполнены `17 декабря 2026` после аудита:
+- `npm run verify:baseline` → **28/28 MATCH**, агрегированный SHA-256 `a9a454f5033598a46f0b45c56478baefd1bfbeb75ecfb3d7997f0c7053c97087` (ядро R2.1 не изменено);
+- `npm run lint` (`tsc --noEmit`) → **PASS** (`0` ошибок);
+- `npm run test` → **98/98 `node:test` PASS** + **4/4 Stage C1.1 PASS**;
+- `npm run test:grvl` → **14/14 PASS**;
+- `npm run test:e01` → **4/4 PASS**;
+- `npm run test:golden` → **14/14 PASSED**;
+- `npm run build` (`vite build`) → **PASS** (`943 ms`);
+- проверка локальных Markdown-ссылок → **29 файлов, 73 локальные ссылки, 0 битых**.
+
