@@ -45,7 +45,7 @@ export type GrvlEvidenceCategory =
   | 'PENDING_VERIFICATION';
 
 /**
- * Honest classification of confirmation independence.
+ * Honest classification of confirmation independence (internal v0.1 enum).
  * Self-consistency (NONE_SELF_CONSISTENCY) is NEVER treated as independent confirmation.
  */
 export type GrvlIndependenceLevel =
@@ -53,6 +53,45 @@ export type GrvlIndependenceLevel =
   | 'PARTIAL_SHARED_ROOT'
   | 'INDEPENDENT_EXTERNAL'
   | 'NOT_APPLICABLE_PENDING';
+
+/**
+ * Documented M1.0.1 epistemic taxonomy mapping for GRVL independence & audit scope.
+ * Distinguishes declarative structural auditing from actual static call-graph proof.
+ */
+export type GrvlEpistemicTaxonomyLevel =
+  | 'SELF_CONSISTENCY'
+  | 'PARTIAL_CROSS_CHECK'
+  | 'STRUCTURAL_INDEPENDENCE_AUDIT'
+  | 'INDEPENDENT_EXTERNAL'
+  | 'PENDING';
+
+/**
+ * Provenance descriptor for an individual numerical estimator inside a multi-estimator comparison.
+ */
+export interface GrvlEstimatorDescriptor {
+  estimatorId: string;
+  label: string;
+  sourceModule: string;
+  sourceSymbol: string;
+  representationOrigin: RepresentationOrigin;
+}
+
+/**
+ * Explicit pairwise comparison record preserving separate residuals, tolerances,
+ * and estimator provenance (prevents hiding individual discrepancies in a single aggregate residual).
+ */
+export interface GrvlPairwiseResidual {
+  comparisonId: 'GL_VS_SIMPSON' | 'GL_VS_DISCRETE' | 'SIMPSON_VS_DISCRETE';
+  label: string;
+  leftEstimator: GrvlEstimatorDescriptor;
+  rightEstimator: GrvlEstimatorDescriptor;
+  leftValue: number;
+  rightValue: number;
+  residual: number;
+  tolerance: number;
+  passed: boolean;
+  metricUnit: string;
+}
 
 /**
  * Explicit origin and coupling metadata for every GRVL check.
@@ -75,8 +114,8 @@ export interface GrvlMethodOrigin {
 }
 
 /**
- * Canonical validation record produced by GRVL v0.1.
- * Enforces all 10 mandatory provenance fields for every result.
+ * Canonical validation record produced by GRVL v0.1 (refined M1.0.1).
+ * Enforces all mandatory provenance fields for every result.
  */
 export interface GrvlCheckResult {
   /** Unique check identifier (e.g. GRVL-AI-01) */
@@ -93,10 +132,12 @@ export interface GrvlCheckResult {
   expected: string;
   /** Actual observed value or outcome */
   actual: string;
-  /** Numeric discrepancy/residual (null if not applicable or PENDING) */
+  /** Primary numeric discrepancy/residual (null if not applicable or PENDING) */
   residual: number | null;
-  /** Numeric acceptance tolerance (null if exact symbolic/discrete or PENDING) */
+  /** Primary numeric acceptance tolerance (null if exact symbolic/discrete or PENDING) */
   tolerance: number | null;
+  /** Separate pairwise estimator residuals & individual tolerances (for multi-estimator checks) */
+  pairwiseResiduals?: GrvlPairwiseResidual[];
   /** Execution verdict: PASS / FAIL / PENDING */
   status: GrvlCheckStatus;
   /** Standardized epistemic reliability status */
@@ -119,15 +160,22 @@ export interface GrvlProvenanceViolation {
   checkId: string;
   code:
     | 'MISSING_REQUIRED_FIELD'
+    | 'INVALID_FIELD_VALUE'
     | 'SELF_CONSISTENCY_CLAIMED_INDEPENDENT'
     | 'SELF_CONSISTENCY_CLAIMED_VERIFIED'
+    | 'PARTIAL_CLAIMED_INDEPENDENT'
     | 'FAKE_EXTERNAL_INDEPENDENCE'
+    | 'VERIFIED_ON_PENDING'
     | 'PENDING_MISLABELED'
-    | 'RESIDUAL_EXCEEDS_TOLERANCE_ON_PASS';
+    | 'RESIDUAL_EXCEEDS_TOLERANCE_ON_PASS'
+    | 'PAIRWISE_RESIDUAL_VIOLATION';
   message: string;
 }
 
 export interface GrvlProvenanceAuditSummary {
+  /** Explicit declaration that the auditor performs structural/declarative checks, NOT static AST call-graph proof */
+  auditCapability: 'STRUCTURAL_INDEPENDENCE_AUDIT';
+  auditLimitations: string[];
   totalAudited: number;
   validCount: number;
   violationCount: number;

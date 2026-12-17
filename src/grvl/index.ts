@@ -122,5 +122,6 @@ export { runScaleInvarianceChecks } from './scaleInvariance';
 export { runCriticalStateValidationChecks } from './criticalStateValidation';
 export {
   auditGrvlResults,
+  mapIndependenceLevelToEpistemicTaxonomy,
   runProvenanceAndIndependenceChecks,
 } from './provenanceValidator';

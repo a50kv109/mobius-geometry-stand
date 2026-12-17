@@ -147,9 +147,32 @@ export function runDimensionlessValidationChecks(params: MobiusParams): GrvlChec
       params.n
     );
 
+    const glEstimator = {
+      estimatorId: 'GL_32x32',
+      label: '32x32 Gauss-Legendre Quadrature',
+      sourceModule: 'src/math/quadrature.ts',
+      sourceSymbol: 'computeGaussLegendreArea',
+      representationOrigin: 'ANALYTICAL' as const,
+    };
+    const simpsonEstimator = {
+      estimatorId: `SIMPSON_${simpNu}x${simpNv}`,
+      label: `2D Composite Simpson (${simpNu}x${simpNv})`,
+      sourceModule: 'src/math/quadrature.ts',
+      sourceSymbol: 'computeSimpsonArea',
+      representationOrigin: 'ANALYTICAL' as const,
+    };
+    const discreteEstimator = {
+      estimatorId: `DISCRETE_MESH_${params.nu}x${params.nv}`,
+      label: `Discrete Triangle Mesh Area Σ A_T (${params.nu}x${params.nv})`,
+      sourceModule: 'src/math/discreteGeometry.ts',
+      sourceSymbol: 'computeDiscreteMeshGeometry',
+      representationOrigin: 'DISCRETE_MESH' as const,
+    };
+
     const gridOk = validateGridParams(params).status === 'OK';
     let ratioDiscrete: number | null = null;
     let glVsDiscreteRel = 0;
+    let simpsonVsDiscreteRel = 0;
     const discreteTol = Math.max(5e-3, 15 / (params.nu * params.nv));
 
     if (gridOk) {
@@ -157,6 +180,10 @@ export function runDimensionlessValidationChecks(params: MobiusParams): GrvlChec
       if (bundle.discrete.isValid && Number.isFinite(bundle.discrete.totalDiscreteArea)) {
         ratioDiscrete = bundle.discrete.totalDiscreteArea / (Reff * Weff);
         glVsDiscreteRel = Math.abs(ratioGL - ratioDiscrete) / ratioGL;
+        simpsonVsDiscreteRel =
+          Number.isFinite(ratioSimpson) && ratioSimpson > 0
+            ? Math.abs(ratioSimpson - ratioDiscrete) / ratioSimpson
+            : Infinity;
       }
     }
 
@@ -170,8 +197,52 @@ export function runDimensionlessValidationChecks(params: MobiusParams): GrvlChec
     const envelopeViolation = Math.max(lowerViolation, upperViolation);
     const glSimpsonTol = 1e-5;
 
+    const pairwiseResiduals = [
+      {
+        comparisonId: 'GL_VS_SIMPSON' as const,
+        label: 'Dimensionless area A/(R·W): Gauss-Legendre vs 2D Simpson',
+        leftEstimator: glEstimator,
+        rightEstimator: simpsonEstimator,
+        leftValue: ratioGL,
+        rightValue: ratioSimpson,
+        residual: glVsSimpsonRel,
+        tolerance: glSimpsonTol,
+        passed: Number.isFinite(glVsSimpsonRel) && glVsSimpsonRel <= glSimpsonTol,
+        metricUnit: 'relative_dimensionless',
+      },
+      ...(gridOk && ratioDiscrete !== null
+        ? [
+            {
+              comparisonId: 'GL_VS_DISCRETE' as const,
+              label: 'Dimensionless area A/(R·W): Gauss-Legendre vs Discrete Mesh Σ A_T',
+              leftEstimator: glEstimator,
+              rightEstimator: discreteEstimator,
+              leftValue: ratioGL,
+              rightValue: ratioDiscrete,
+              residual: glVsDiscreteRel,
+              tolerance: discreteTol,
+              passed: Number.isFinite(glVsDiscreteRel) && glVsDiscreteRel <= discreteTol,
+              metricUnit: 'relative_dimensionless',
+            },
+            {
+              comparisonId: 'SIMPSON_VS_DISCRETE' as const,
+              label: 'Dimensionless area A/(R·W): 2D Simpson vs Discrete Mesh Σ A_T',
+              leftEstimator: simpsonEstimator,
+              rightEstimator: discreteEstimator,
+              leftValue: ratioSimpson,
+              rightValue: ratioDiscrete,
+              residual: simpsonVsDiscreteRel,
+              tolerance: discreteTol,
+              passed: Number.isFinite(simpsonVsDiscreteRel) && simpsonVsDiscreteRel <= discreteTol,
+              metricUnit: 'relative_dimensionless',
+            },
+          ]
+        : []),
+    ];
+
     const passEnvelope = Number.isFinite(ratioGL) && ratioGL > lowerBound && ratioGL <= upperBound + 1e-12;
-    const passCross = glVsSimpsonRel <= glSimpsonTol && (!gridOk || (ratioDiscrete !== null && glVsDiscreteRel <= discreteTol));
+    const passCross =
+      pairwiseResiduals.every((p) => p.passed) && (!gridOk || ratioDiscrete !== null);
     const dim01Pass = passEnvelope && passCross;
     const dim01Residual = Math.max(envelopeViolation, glVsSimpsonRel);
 
@@ -181,11 +252,12 @@ export function runDimensionlessValidationChecks(params: MobiusParams): GrvlChec
       title: 'Dimensionless Area Ratio A/(R·W) & Estimator Cross-Check',
       inputParams: { ...inputSnapshot, Reff, Weff },
       computationMethod:
-        'A_GL(32x32)/(R_eff·W_eff) checked against Jensen analytical envelope and cross-checked with 2D Simpson & Discrete Mesh Σ A_T',
-      expected: `A/(R·W) in (${lowerBound.toFixed(6)}, ${upperBound.toFixed(6)}] and |GL-Simpson|/GL <= ${glSimpsonTol.toExponential(1)}`,
-      actual: `GL=${ratioGL.toFixed(9)}, Simpson=${ratioSimpson.toFixed(9)}${ratioDiscrete !== null ? `, Discrete=${ratioDiscrete.toFixed(6)} (relDiff=${glVsDiscreteRel.toExponential(2)})` : ''}, |GL-Simp|/GL=${glVsSimpsonRel.toExponential(2)}`,
+        'A_GL(32x32)/(R_eff·W_eff) checked against Jensen analytical envelope with separate pairwise residuals across GL, 2D Simpson, and Discrete Mesh Σ A_T',
+      expected: `A/(R·W) in (${lowerBound.toFixed(6)}, ${upperBound.toFixed(6)}]; |GL-Simp|/GL <= ${glSimpsonTol.toExponential(1)}${gridOk ? `; |GL-Disc|/GL and |Simp-Disc|/Simp <= ${discreteTol.toExponential(1)}` : ''}`,
+      actual: `GL=${ratioGL.toFixed(9)}, Simpson=${ratioSimpson.toFixed(9)}${ratioDiscrete !== null ? `, Discrete=${ratioDiscrete.toFixed(6)}` : ''} | pairwise: GL-Simp=${glVsSimpsonRel.toExponential(2)}${ratioDiscrete !== null ? `, GL-Disc=${glVsDiscreteRel.toExponential(2)}, Simp-Disc=${simpsonVsDiscreteRel.toExponential(2)}` : ''}`,
       residual: dim01Residual,
       tolerance: glSimpsonTol,
+      pairwiseResiduals,
       status: dim01Pass ? 'PASS' : 'FAIL',
       epistemicStatus: dim01Pass ? 'VERIFIED-NUM' : 'ENGINEERING-CHECK',
       evidenceCategory: 'NUMERICALLY_VERIFIED',
@@ -206,8 +278,9 @@ export function runDimensionlessValidationChecks(params: MobiusParams): GrvlChec
       isIndependentConfirmation: false,
       domainOfValidity: 'Isotropic scaling (scaleX=scaleY=scaleZ) on regular R2.1 domain.',
       notes: [
-        'Lower bound 2pi and upper bound 2pi*sqrt(1 + ((0.5 + k^2)/12)*(W/R)^2) follow analytically from Cauchy-Schwarz and Jensen concavity of sqrt.',
-        'Partial cross-check: GL, 2D Simpson, and Discrete Triangle Sum use distinct integration/discretization rules, but share the canonical R2.1 coordinate root.',
+        'Lower bound 2pi and upper bound 2pi*sqrt(1 + ((0.5 + k^2)/12)*(W/R)^2) follow analytically from Cauchy-Schwarz and Jensen concavity of sqrt (with angular twist rate k = n/2).',
+        'Individual pairwise residuals (GL vs Simpson, GL vs Discrete, Simpson vs Discrete) are stored separately in pairwiseResiduals with their own tolerances and estimator provenance.',
+        'Partial cross-check (PARTIAL_CROSS_CHECK): distinct integration/discretization rules share the canonical R2.1 coordinate root.',
       ],
     });
   }

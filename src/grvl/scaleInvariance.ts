@@ -191,6 +191,28 @@ export function runScaleInvarianceChecks(
     const simpNu = Math.max(128, params.nu % 2 === 0 ? params.nu : params.nu + 1);
     const simpNv = Math.max(32, params.nv % 2 === 0 ? params.nv : params.nv + 1);
 
+    const glEstimator = {
+      estimatorId: 'GL_32x32',
+      label: '32x32 Gauss-Legendre Quadrature',
+      sourceModule: 'src/math/quadrature.ts',
+      sourceSymbol: 'computeGaussLegendreArea',
+      representationOrigin: 'ANALYTICAL' as const,
+    };
+    const simpsonEstimator = {
+      estimatorId: `SIMPSON_${simpNu}x${simpNv}`,
+      label: `2D Composite Simpson (${simpNu}x${simpNv})`,
+      sourceModule: 'src/math/quadrature.ts',
+      sourceSymbol: 'computeSimpsonArea',
+      representationOrigin: 'ANALYTICAL' as const,
+    };
+    const discreteEstimator = {
+      estimatorId: `DISCRETE_MESH_${params.nu}x${params.nv}`,
+      label: `Discrete Triangle Mesh Area Σ A_T (${params.nu}x${params.nv})`,
+      sourceModule: 'src/math/discreteGeometry.ts',
+      sourceSymbol: 'computeDiscreteMeshGeometry',
+      representationOrigin: 'DISCRETE_MESH' as const,
+    };
+
     const baseSimp = computeSimpsonArea(params, simpNu, simpNv);
     const baseDisc = gridOk
       ? crossVerifyDiscreteVsAnalytical(params, baseAreaGL).discrete.totalDiscreteArea
@@ -199,6 +221,12 @@ export function runScaleInvarianceChecks(
     let maxGlErr = 0;
     let maxSimpErr = 0;
     let maxDiscErr = 0;
+    let maxGlVsSimpScaleDiff = 0;
+    let maxGlVsDiscScaleDiff = 0;
+    let maxSimpVsDiscScaleDiff = 0;
+    let worstGlRatio = 1;
+    let worstSimpRatio = 1;
+    let worstDiscRatio = 1;
 
     for (const lambda of crossLambdas) {
       const scaledParams: MobiusParams = {
@@ -210,18 +238,86 @@ export function runScaleInvarianceChecks(
 
       const sGl = computeGaussLegendreArea(scaledParams, 32);
       const sSimp = computeSimpsonArea(scaledParams, simpNu, simpNv);
-      maxGlErr = Math.max(maxGlErr, Math.abs(sGl - l2 * baseAreaGL) / (l2 * baseAreaGL));
-      maxSimpErr = Math.max(maxSimpErr, Math.abs(sSimp - l2 * baseSimp) / (l2 * baseSimp));
+      const glRatio = sGl / (l2 * baseAreaGL);
+      const simpRatio = sSimp / (l2 * baseSimp);
+      const glErr = Math.abs(glRatio - 1.0);
+      const simpErr = Math.abs(simpRatio - 1.0);
+
+      if (glErr > maxGlErr) {
+        maxGlErr = glErr;
+        worstGlRatio = glRatio;
+      }
+      if (simpErr > maxSimpErr) {
+        maxSimpErr = simpErr;
+        worstSimpRatio = simpRatio;
+      }
+      maxGlVsSimpScaleDiff = Math.max(maxGlVsSimpScaleDiff, Math.abs(glRatio - simpRatio));
 
       if (gridOk && Number.isFinite(baseDisc) && baseDisc > 0) {
         const sDisc = crossVerifyDiscreteVsAnalytical(scaledParams, sGl).discrete.totalDiscreteArea;
-        maxDiscErr = Math.max(maxDiscErr, Math.abs(sDisc - l2 * baseDisc) / (l2 * baseDisc));
+        const discRatio = sDisc / (l2 * baseDisc);
+        const discErr = Math.abs(discRatio - 1.0);
+        if (discErr > maxDiscErr) {
+          maxDiscErr = discErr;
+          worstDiscRatio = discRatio;
+        }
+        maxGlVsDiscScaleDiff = Math.max(maxGlVsDiscScaleDiff, Math.abs(glRatio - discRatio));
+        maxSimpVsDiscScaleDiff = Math.max(maxSimpVsDiscScaleDiff, Math.abs(simpRatio - discRatio));
       }
     }
 
     const crossTol = 1e-11;
-    const maxCrossErr = gridOk ? Math.max(maxGlErr, maxSimpErr, maxDiscErr) : Math.max(maxGlErr, maxSimpErr);
-    const si03Pass = Number.isFinite(maxCrossErr) && maxCrossErr <= crossTol;
+    const hasDiscrete = gridOk && Number.isFinite(baseDisc) && baseDisc > 0;
+    const pairwiseResiduals = [
+      {
+        comparisonId: 'GL_VS_SIMPSON' as const,
+        label: 'Quadratic scaling ratio A(λR,λW)/(λ²A): Gauss-Legendre vs 2D Simpson',
+        leftEstimator: glEstimator,
+        rightEstimator: simpsonEstimator,
+        leftValue: worstGlRatio,
+        rightValue: worstSimpRatio,
+        residual: maxGlVsSimpScaleDiff,
+        tolerance: crossTol,
+        passed: Number.isFinite(maxGlVsSimpScaleDiff) && maxGlVsSimpScaleDiff <= crossTol,
+        metricUnit: 'max_abs_scale_ratio_diff',
+      },
+      ...(hasDiscrete
+        ? [
+            {
+              comparisonId: 'GL_VS_DISCRETE' as const,
+              label: 'Quadratic scaling ratio A(λR,λW)/(λ²A): Gauss-Legendre vs Discrete Mesh Σ A_T',
+              leftEstimator: glEstimator,
+              rightEstimator: discreteEstimator,
+              leftValue: worstGlRatio,
+              rightValue: worstDiscRatio,
+              residual: maxGlVsDiscScaleDiff,
+              tolerance: crossTol,
+              passed: Number.isFinite(maxGlVsDiscScaleDiff) && maxGlVsDiscScaleDiff <= crossTol,
+              metricUnit: 'max_abs_scale_ratio_diff',
+            },
+            {
+              comparisonId: 'SIMPSON_VS_DISCRETE' as const,
+              label: 'Quadratic scaling ratio A(λR,λW)/(λ²A): 2D Simpson vs Discrete Mesh Σ A_T',
+              leftEstimator: simpsonEstimator,
+              rightEstimator: discreteEstimator,
+              leftValue: worstSimpRatio,
+              rightValue: worstDiscRatio,
+              residual: maxSimpVsDiscScaleDiff,
+              tolerance: crossTol,
+              passed: Number.isFinite(maxSimpVsDiscScaleDiff) && maxSimpVsDiscScaleDiff <= crossTol,
+              metricUnit: 'max_abs_scale_ratio_diff',
+            },
+          ]
+        : []),
+    ];
+
+    const maxCrossErr = hasDiscrete
+      ? Math.max(maxGlErr, maxSimpErr, maxDiscErr)
+      : Math.max(maxGlErr, maxSimpErr);
+    const si03Pass =
+      Number.isFinite(maxCrossErr) &&
+      maxCrossErr <= crossTol &&
+      pairwiseResiduals.every((p) => p.passed);
 
     results.push({
       checkId: 'GRVL-SI-03',
@@ -229,22 +325,23 @@ export function runScaleInvarianceChecks(
       title: 'Multi-Estimator Quadratic Scaling Cross-Check (GL, Simpson, Discrete)',
       inputParams: { R: params.R, W: params.W, crossLambdas, gridOk },
       computationMethod:
-        'Simultaneous λ² scaling check across Gauss-Legendre 32x32, 2D Composite Simpson, and Discrete Mesh Σ A_T',
-      expected: `All estimators obey A(λR, λW) = λ²A(R, W) within relTol <= ${crossTol.toExponential(1)}`,
-      actual: `maxGL=${maxGlErr.toExponential(2)}, maxSimpson=${maxSimpErr.toExponential(2)}${gridOk ? `, maxDiscrete=${maxDiscErr.toExponential(2)}` : ' (discrete skipped: invalid grid)'}`,
+        'Simultaneous λ² scaling check across Gauss-Legendre 32x32, 2D Composite Simpson, and Discrete Mesh Σ A_T with separate pairwise scale-ratio residuals',
+      expected: `Each estimator obeys A(λR, λW) = λ²A(R, W) and all pairwise scale-ratio diffs <= ${crossTol.toExponential(1)}`,
+      actual: `per-estimator: GL=${maxGlErr.toExponential(2)}, Simpson=${maxSimpErr.toExponential(2)}${hasDiscrete ? `, Discrete=${maxDiscErr.toExponential(2)}` : ' (discrete skipped)'} | pairwise: GL-Simp=${maxGlVsSimpScaleDiff.toExponential(2)}${hasDiscrete ? `, GL-Disc=${maxGlVsDiscScaleDiff.toExponential(2)}, Simp-Disc=${maxSimpVsDiscScaleDiff.toExponential(2)}` : ''}`,
       residual: maxCrossErr,
       tolerance: crossTol,
+      pairwiseResiduals,
       status: si03Pass ? 'PASS' : 'FAIL',
       epistemicStatus: si03Pass ? 'VERIFIED-NUM' : 'ENGINEERING-CHECK',
       evidenceCategory: 'NUMERICALLY_VERIFIED',
       methodOrigin: {
         sourceModules: ['src/math/quadrature.ts'],
         sourceSymbols: ['computeGaussLegendreArea'],
-        representationOrigins: gridOk ? ['ANALYTICAL', 'DISCRETE_MESH'] : ['ANALYTICAL'],
-        referenceModules: gridOk
+        representationOrigins: hasDiscrete ? ['ANALYTICAL', 'DISCRETE_MESH'] : ['ANALYTICAL'],
+        referenceModules: hasDiscrete
           ? ['src/math/quadrature.ts', 'src/math/discreteGeometry.ts']
           : ['src/math/quadrature.ts'],
-        referenceSymbols: gridOk
+        referenceSymbols: hasDiscrete
           ? ['computeSimpsonArea', 'computeDiscreteMeshGeometry']
           : ['computeSimpsonArea'],
         sharedDependencies: ['MobiusParams', 'evaluateMobiusPosition'],
@@ -254,7 +351,8 @@ export function runScaleInvarianceChecks(
       isIndependentConfirmation: false,
       domainOfValidity: 'Regular R2.1 configurations with valid discrete grid (nu >= 16, even nv >= 4) for mesh estimator.',
       notes: [
-        'Distinct numerical integration/triangulation algorithms agree on λ² scaling, while sharing the canonical R2.1 surface coordinate generator.',
+        'Separate pairwise scale-ratio discrepancies (GL vs Simpson, GL vs Discrete, Simpson vs Discrete) are stored in pairwiseResiduals with individual tolerances and estimator provenance.',
+        'Partial cross-check (PARTIAL_CROSS_CHECK): distinct numerical evaluators share the canonical R2.1 surface coordinate generator.',
       ],
     });
   }

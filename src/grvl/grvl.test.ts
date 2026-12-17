@@ -15,6 +15,7 @@ import {
   GRVL_VERSION,
   auditGrvlResults,
   computeDimensionlessAreaEnvelope,
+  mapIndependenceLevelToEpistemicTaxonomy,
   runAnalyticalInvariantChecks,
   runCriticalStateValidationChecks,
   runDimensionlessValidationChecks,
@@ -276,3 +277,153 @@ test('GRVL-11: Frozen Math Core R2.1 matches BASELINE_MANIFEST.json with 0 hash 
   );
   assert.equal(computedAggregate, manifest.aggregateSha256);
 });
+
+test('GRVL-12: GRVL-DIM-01 and GRVL-SI-03 preserve separate pairwise residuals (GL-Simpson, GL-Discrete, Simpson-Discrete) with individual tolerances and estimator provenance', () => {
+  const report = runGrvlValidationSuite(DEFAULT_PARAMS);
+
+  for (const id of ['GRVL-DIM-01', 'GRVL-SI-03']) {
+    const check = report.results.find((r) => r.checkId === id);
+    assert.ok(check, `Missing ${id}`);
+    assert.equal(check.status, 'PASS');
+    assert.ok(Array.isArray(check.pairwiseResiduals));
+    assert.equal(check.pairwiseResiduals.length, 3);
+
+    const ids = check.pairwiseResiduals.map((p) => p.comparisonId);
+    assert.deepEqual(ids, ['GL_VS_SIMPSON', 'GL_VS_DISCRETE', 'SIMPSON_VS_DISCRETE']);
+
+    for (const pair of check.pairwiseResiduals) {
+      assert.equal(pair.passed, true);
+      assert.ok(Number.isFinite(pair.residual) && pair.residual <= pair.tolerance);
+      assert.ok(pair.leftEstimator.sourceModule.length > 0);
+      assert.ok(pair.leftEstimator.sourceSymbol.length > 0);
+      assert.ok(pair.rightEstimator.sourceModule.length > 0);
+      assert.ok(pair.rightEstimator.sourceSymbol.length > 0);
+    }
+  }
+
+  // Confirm DIM-01 retains separate tighter tolerance for GL-Simpson vs mesh tolerance for Discrete
+  const dim01 = report.results.find((r) => r.checkId === 'GRVL-DIM-01')!;
+  const glSimp = dim01.pairwiseResiduals!.find((p) => p.comparisonId === 'GL_VS_SIMPSON')!;
+  const glDisc = dim01.pairwiseResiduals!.find((p) => p.comparisonId === 'GL_VS_DISCRETE')!;
+  const simpDisc = dim01.pairwiseResiduals!.find((p) => p.comparisonId === 'SIMPSON_VS_DISCRETE')!;
+  assert.ok(glSimp.tolerance < glDisc.tolerance);
+  assert.equal(glDisc.tolerance, simpDisc.tolerance);
+  assert.ok(glDisc.residual > glSimp.residual);
+});
+
+test('GRVL-13: M1.0.1 Negative Provenance Auditor tests catch empty checkId, empty inputParams, missing methodOrigin, invalid status, VERIFIED on PENDING, PARTIAL independence inflation, negative tolerance, and hidden failing pairwise residual', () => {
+  const base = runDimensionlessValidationChecks(DEFAULT_PARAMS)[0]; // GRVL-DIM-01 with pairwiseResiduals
+
+  const cases: Array<{ label: string; entry: GrvlCheckResult; expectedCode: string }> = [
+    {
+      label: 'empty checkId',
+      entry: { ...base, checkId: '   ' },
+      expectedCode: 'MISSING_REQUIRED_FIELD',
+    },
+    {
+      label: 'empty computationMethod',
+      entry: { ...base, checkId: 'NEG-02', computationMethod: '' },
+      expectedCode: 'MISSING_REQUIRED_FIELD',
+    },
+    {
+      label: 'empty inputParams',
+      entry: { ...base, checkId: 'NEG-03', inputParams: {} },
+      expectedCode: 'MISSING_REQUIRED_FIELD',
+    },
+    {
+      label: 'missing methodOrigin',
+      entry: {
+        ...base,
+        checkId: 'NEG-04',
+        methodOrigin: undefined as unknown as GrvlCheckResult['methodOrigin'],
+      },
+      expectedCode: 'MISSING_REQUIRED_FIELD',
+    },
+    {
+      label: 'empty representationOrigins',
+      entry: {
+        ...base,
+        checkId: 'NEG-05',
+        methodOrigin: { ...base.methodOrigin, representationOrigins: [] },
+      },
+      expectedCode: 'MISSING_REQUIRED_FIELD',
+    },
+    {
+      label: 'invalid status value',
+      entry: {
+        ...base,
+        checkId: 'NEG-06',
+        status: 'PASSED' as unknown as GrvlCheckResult['status'],
+      },
+      expectedCode: 'INVALID_FIELD_VALUE',
+    },
+    {
+      label: 'negative tolerance',
+      entry: { ...base, checkId: 'NEG-07', tolerance: -1e-6 },
+      expectedCode: 'INVALID_FIELD_VALUE',
+    },
+    {
+      label: 'VERIFIED on PENDING',
+      entry: {
+        ...base,
+        checkId: 'NEG-08',
+        status: 'PENDING',
+        epistemicStatus: 'VERIFIED',
+        evidenceCategory: 'PENDING_VERIFICATION',
+        independenceLevel: 'NOT_APPLICABLE_PENDING',
+        isIndependentConfirmation: false,
+      },
+      expectedCode: 'VERIFIED_ON_PENDING',
+    },
+    {
+      label: 'PARTIAL_SHARED_ROOT claiming independent confirmation',
+      entry: {
+        ...base,
+        checkId: 'NEG-09',
+        independenceLevel: 'PARTIAL_SHARED_ROOT',
+        isIndependentConfirmation: true,
+      },
+      expectedCode: 'PARTIAL_CLAIMED_INDEPENDENT',
+    },
+    {
+      label: 'PASS with hidden failing pairwise residual',
+      entry: {
+        ...base,
+        checkId: 'NEG-10',
+        status: 'PASS',
+        pairwiseResiduals: [
+          {
+            ...base.pairwiseResiduals![1],
+            residual: 0.25,
+            tolerance: 0.005,
+            passed: false,
+          },
+        ],
+      },
+      expectedCode: 'PAIRWISE_RESIDUAL_VIOLATION',
+    },
+  ];
+
+  for (const c of cases) {
+    const audit = auditGrvlResults([c.entry]);
+    assert.ok(
+      audit.violations.some((v) => v.code === c.expectedCode),
+      `Expected ${c.expectedCode} for case "${c.label}", got: ${audit.violations.map((v) => v.code).join(', ')}`
+    );
+  }
+});
+
+test('GRVL-14: Provenance Auditor declares STRUCTURAL_INDEPENDENCE_AUDIT capability/limitations and maps epistemic taxonomy cleanly', () => {
+  const report = runGrvlValidationSuite(DEFAULT_PARAMS);
+  assert.equal(report.provenanceAudit.auditCapability, 'STRUCTURAL_INDEPENDENCE_AUDIT');
+  assert.ok(report.provenanceAudit.auditLimitations.length >= 2);
+  assert.ok(
+    report.provenanceAudit.auditLimitations.some((l) => l.includes('AST') || l.includes('call-graph'))
+  );
+
+  assert.equal(mapIndependenceLevelToEpistemicTaxonomy('NONE_SELF_CONSISTENCY'), 'SELF_CONSISTENCY');
+  assert.equal(mapIndependenceLevelToEpistemicTaxonomy('PARTIAL_SHARED_ROOT'), 'PARTIAL_CROSS_CHECK');
+  assert.equal(mapIndependenceLevelToEpistemicTaxonomy('INDEPENDENT_EXTERNAL'), 'INDEPENDENT_EXTERNAL');
+  assert.equal(mapIndependenceLevelToEpistemicTaxonomy('NOT_APPLICABLE_PENDING'), 'PENDING');
+});
+
