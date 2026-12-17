@@ -1,0 +1,47 @@
+name: MMG Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: Typecheck, Tests, GRVL, E-01, Golden Tests, Baseline & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 (for node:test & Vite)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Bun (for reproducible bun.lock install)
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies (frozen bun.lock)
+        run: bun install --frozen-lockfile
+
+      - name: Verify Frozen Math Core R2.1 Baseline Manifest (28 files SHA-256)
+        run: npm run verify:baseline
+
+      - name: TypeScript typecheck (tsc --noEmit)
+        run: npm run lint
+
+      - name: Run full headless unit & Stage C1.1 test suite
+        run: npm run test
+
+      - name: Run GRVL validation test suite
+        run: npm run test:grvl
+
+      - name: Run Experiment E-01 parity & closure tests
+        run: npm run test:e01
+
+      - name: Run Golden Tests (GT-01..GT-14)
+        run: npm run test:golden
+
+      - name: Production build (Vite)
+        run: npm run build

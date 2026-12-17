@@ -8,7 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/math/*.test.ts src/developable/*.test.ts src/mmgv/*.test.ts src/utils/*.test.ts src/locales/*.test.ts src/grvl/*.test.ts src/grvl/experiments/*.test.ts && tsx src/cutting/testC1.ts",
+    "test:grvl": "tsx --test src/grvl/grvl.test.ts",
+    "test:e01": "tsx --test src/grvl/experiments/E01ParityExperiment.test.ts",
+    "test:golden": "tsx scripts/runGoldenTests.ts",
+    "run:e01": "tsx src/grvl/experiments/E01ParityExperiment.ts",
+    "verify:baseline": "tsx scripts/verifyBaselineManifest.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

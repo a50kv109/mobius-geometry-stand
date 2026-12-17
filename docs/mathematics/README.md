@@ -33,7 +33,7 @@ Evaluated in `src/math/mobius.ts`, `src/math/topology.ts`, and `src/math/canonic
    - `UNCLASSIFIED_EXPERIMENTAL`: $n \neq 1$ or $\text{twistOffset} \neq 0$.
    - `NOT_EVALUATED`: invalid continuous domain.
 4. **`NumericalConditionStatus`**: `'WELL_CONDITIONED'`, `'ILL_CONDITIONED_METRIC'` ($\kappa(I) > 10^{10}$), `'SEAM_DISCONTINUITY_WARN'`, or `'NOT_EVALUATED'`.
-5. **`TopologyConformanceStatus`**: `'CONFORMS_MOBIUS'`, `'CYLINDER_TOPOLOGY'`, `'NON_CONFORMING'`, or `'PENDING'`.
+5. **`TopologyConformanceStatus`**: `'CONFORMS_MOBIUS'`, `'CYLINDER_TOPOLOGY'`, `'NON_CONFORMING'`, or `'PENDING'`. *(Терминологическое уточнение M1.0.1: программный идентификатор `'CYLINDER_TOPOLOGY'` в замороженном `src/math/topology.ts` относится строго к топологическому классу ориентируемой полосы с топологией аннулюса $S^1 \times [-1,1]$, $b=2, \omega=0, \chi=0$; для чётных $n = 2m \ge 2$ параметризация R2.1 задаёт скрученную линейчатую поверхность с $K < 0$, а не плоский цилиндр $K \equiv 0$, при этом самопересечения в $\mathbb{R}^3$ не верифицированы.)*
 6. **Four-Tier Identity**:
    - `semanticId`: invariant entity ID (`classical-mobius-n1` or `experimental-mobius-n{n}`).
    - `configurationId`: strictly injective IEEE-754 representation across all 9 `MobiusParams` fields.

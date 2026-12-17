@@ -1,47 +1,48 @@
 # Project Roadmap (`mobius-geometry-stand`)
 
-This roadmap separates verified functionality from items requiring further verification, planned modules, and open research hypotheses.
+This roadmap reflects the verified state of **Möbius Geometry Stand (MMG)**, separating completed stages, the active checkpoint, items remaining `PENDING`, and planned future tracks.
 
 ---
 
-## 1. Implemented (Verified in Phase 2.4 R2.1)
+## 1. Current Research Checkpoint
 
-- **Analytical Mathematical Core (`src/math/`)**:
-  - Exact parametric surface $r(u, v)$ and analytical 1st/2nd partial derivatives.
-  - Fundamental forms $(E, F, G)$ and $(e, f, g)$, Gaussian curvature $K$, signed $H$, invariant $|H|$, principal curvatures $(k_1, k_2)$, Jacobian $J$, metric condition $\kappa(I)$.
-  - Gauss-Legendre quadrature (16×16, 32×32, 64×64) for area and bending energy + 2D Simpson area cross-check.
-  - Quotient mesh topology inspection (`MESH-03 Basic`: $c, \chi, \beta_1, b, \omega$).
-  - Frame holonomy, Levi-Civita parallel transport, and $2\pi$ vs $4\pi$ ($720^\circ$) restoration check (`holonomy.ts`).
-  - Isolated discrete differential geometry (`discreteGeometry.ts`, `crossVerification.ts`) with angle-defect $K$, cotangent $|H_{\text{disc}}|$, discrete Gauss-Bonnet sum, and Mismatch Principle $M_{\text{dist}}$.
-  - 14 Golden Tests (`GT-01..GT-14`), mutation tests, 9-parameter IEEE-754 `configurationId`, and Web Crypto SHA-256 `GeometryPassport`.
-- **Three-Zone Split Workspace & Multilingual UI**:
-  - `Navbar` with 5 orthogonal annunciator statuses, Undo/Redo, `RU | EN | UK` switcher (`localStorage` persisted), and modal dialogs (`Passport`, `Specs`).
-  - `ParameterRail` with 6 canonical MVP presets ($n=1$), 2 isolated experimental presets ($n=3, 5$), critical markers ($2R, 4R$), color maps, overlays, and cross-section cursor.
-  - `View3D` Three.js viewport with decoupled camera controls, 3D→2D click picking, and dockable/expandable `ParameterSpace2D`.
-  - `AnalysisConsole` with 8 analytical tabs (`Geometry`, `Curvature`, `Topology`, `Holonomy`, `Sections`, `Discrete Geometry`, `Verification`, `Passport`) and live Reference vs Active comparison.
+- **Checkpoint:** `MMG M1.0.1 + Documentation & Research Onboarding v1.0` (built on frozen `MMG 2.4.2 — Research Baseline` / `R2.1`)
+- **Frozen Mathematical Core:** 28 files (`src/math/*`, `src/developable/*`, `src/cutting/*`), aggregate SHA-256 `a9a454f5033598a46f0b45c56478baefd1bfbeb75ecfb3d7997f0c7053c97087`
+- **Next Major Phase (`M2`):** **NOT STARTED** — awaits explicit owner decision.
 
 ---
 
-## 2. Requires Verification
+## 2. Completed Stages
 
-- **Extended Cross-Device & Touch Ergonomics**: Systematic usability testing of split dividers, mobile drawer workflows, and WebGL orbit/pick gestures across physical mobile/tablet hardware.
-- **High-Density Mesh Performance**: Stress testing frame times and Gauss-Bonnet / discrete-vs-analytical computations when scaling grid resolution beyond current UI slider bounds ($N_u > 240, N_v > 48$).
-- **Experimental Modes ($n \neq 1$, $\text{twistOffset} \neq 0$)**: Independent analytical verification of threshold regimes beyond canonical $n = 1$ (currently marked `UNCLASSIFIED_EXPERIMENTAL`).
-- **Repository Licensing**: Owner selection and creation of an official `LICENSE` file matching project distribution intent.
-
----
-
-## 3. Planned (`PLANNED` Stubs in `prototypes/`)
-
-- **`prototypes/local-deformation/` (`PLANNED`)**: Visually driven local geometric modification of the Möbius strip (narrowing, widening, regional width edits, smooth/sharp transitions) with automatic mathematical parameter recording and verification.
-- **`prototypes/geometric-scanner/` (`PLANNED`)**: Standalone virtual geometric inspection tool for traversing the surface, inspecting transverse profiles and patches, accumulating measurements and area, pausing/resuming scans, and plotting results.
-- **`prototypes/extended-analytical-tools/` (`PLANNED`)**: Extended plotting, dependency analysis, multi-configuration comparison, local extrema search, and curvature variation analysis.
+- **Phase R1 / R1.2 / R2.1 (`src/math/`)**: Exact analytical derivatives, fundamental forms, Gaussian/mean/principal curvatures, Gauss-Legendre & 2D Simpson quadratures, quotient topology (`GlueMap`), holonomy & $4\pi$ ($720^\circ$) restoration, discrete triangle-mesh cross-check, inverse projection, 14 Golden Tests (`GT-01..GT-14`), Web Crypto SHA-256 passport.
+- **Integrated Geometry Stand `MMG 2.4` / `2.4.1`**: Developable strip engine (`src/developable/`), Stage C1.1 cutting/material identity (`src/cutting/`), MMGV representation bus, material/spatial separation, `MobiusSeam` audit, `ElementInspectorPanel`, Focus 3D workspace, and `RU | EN | UK` localization.
+- **M0 — Research Baseline Freeze (`MMG 2.4.2`)**: 28-file SHA-256 manifest (`docs/research/BASELINE_MANIFEST.json`), documentation of independent Grok sessions (`docs/research/INDEPENDENT_AI_EXPERIMENT_GROK.md`), and research roadmap (`docs/ROADMAP_RESEARCH.md`).
+- **M1 Phase 1 — GRVL v0.1 (`src/grvl/`)**: Isolated validation layer with 5 check groups (17 checks), provenance tracking, and initial validation report (`docs/research/GRVL_VALIDATION_REPORT.md`).
+- **Experiment E-01 (`src/grvl/experiments/E01ParityExperiment.ts`)**: Parity & geometric closure experiment for $n \in \{1..6, 1.5\}$ separating documentation errors from R2.1 code behavior (`docs/research/E01_PARITY_EXPERIMENT_REPORT.md`).
+- **M1.0.1 — Documentation & Validation Refinement**: Exhaustive 10-code Provenance Auditor (`STRUCTURAL_INDEPENDENCE_AUDIT`), epistemic taxonomy mapping, split pairwise residuals (`GL_VS_SIMPSON`, `GL_VS_DISCRETE`, `SIMPSON_VS_DISCRETE`), annulus terminology clarification for even $n$, and `docs/research/EXPERIMENT_REGISTRY.md` (`docs/research/M1_0_1_REFINEMENT_REPORT.md`).
+- **Documentation & Research Onboarding v1.0**: Updated `README.md`, navigation docs, `docs/AI_AGENT_GUIDE.md`, `CONTRIBUTING.md`, reproducible `package.json` scripts (`scripts/`), and headless GitHub Actions CI (`.github/workflows/ci.yml`).
 
 ---
 
-## 4. Research Hypotheses (Open Questions)
+## 3. Items Remaining `PENDING` / Requiring Verification
 
-- **Parameterization of Visually Controlled Local Deformations**: Determining a mathematically smooth, invertible representation $W(u)$ or $\delta r(u,v)$ that preserves antiperiodic seam continuity $(0, v) \sim (2\pi, -v)$ and maps interactive visual edits cleanly to recorded coefficients.
-- **Virtual Geometric Scanner Traversal & Accumulation Semantics**: Formulating surface-path stepping, local measurement sampling, and non-duplicating area accumulation rules across single-turn $[0, 2\pi]$ vs double-turn $[0, 4\pi]$ coordinates without committing prematurely to a specific physical metaphor.
-- **Self-Intersection Thresholds for Higher Odd Twists ($n \ge 3$)**: Analytical derivation and numerical verification of axis-touch and self-contact boundaries when $n \neq 1$ or `twistOffset != 0`.
-- **Global Spatial Self-Intersection Detector**: Replacing heuristic multi-start preimage sampling with a certified global self-intersection boundary detector in $\mathbb{R}^3$.
+- **`GRVL-PI-03` (`PENDING`) — True External Independent Confirmation (`INDEPENDENT_EXTERNAL = 0`)**: Current cross-checks share the R2.1 coordinate root (`PARTIAL_SHARED_ROOT`). Genuine external independence is deferred to **M2**.
+- **`GRVL-CS-04` (`PENDING`) — General 3D Self-Intersection Detector & Non-Canonical Thresholds**: `classifyGeometryState` is proven strictly for $n = 1, \text{twistOffset} = 0$. Self-contact/self-intersection thresholds for odd $n \ge 3$, even $n \ge 2$ (orientable strip with annulus topology), and $\text{twistOffset} \neq 0$ remain unverified.
+- **Static / Runtime Code Independence Auditing**: `auditGrvlResults()` performs declarative structural auditing (`STRUCTURAL_INDEPENDENCE_AUDIT`), not AST or runtime call-graph verification.
+- **Repository Licensing (`LICENSE`)**: Formal license selection and publication awaits project owner decision.
+- **Extended Cross-Device & High-Density Mesh Stress Testing**: Systematic hardware testing on mobile/tablet touchscreens and grids beyond slider defaults ($N_u > 240, N_v > 48$).
+
+---
+
+## 4. Planned Research & Engineering Stages (NOT STARTED)
+
+See also [`docs/ROADMAP_RESEARCH.md`](docs/ROADMAP_RESEARCH.md):
+
+1. **M2 — Multi-Method Geometry Engine** (`PLANNED`, NOT STARTED): Independent alternative computational representations/solvers enabling `INDEPENDENT_EXTERNAL` confirmation in GRVL (`docs/architecture/MULTI_METHOD_GEOMETRY_ENGINE.md`).
+2. **M3 — Agent Research Interface** (`PLANNED`): Stable headless JSON protocol and task runner for external AI agents (`docs/architecture/GEOMETRY_RESEARCH_ENVIRONMENT_FOR_AI.md`).
+3. **M4 — Reproducible Geometry Experiments** (`PLANNED`): Standardized experiment bundles, passports, and reproducible execution archives building on `EXPERIMENT_REGISTRY.md`.
+4. **M5 — New Geometry Objects** (`PLANNED`): Extending the architecture to additional surfaces (sphere, torus, right circular cylinder, helicoid/catenoid, etc.).
+5. **Prototype Research Modules (`prototypes/` — `PLANNED` stubs only)**:
+   - `prototypes/local-deformation/` — visually driven local deformation with verified mathematical parameter recording.
+   - `prototypes/geometric-scanner/` — standalone virtual geometric surface inspection tool.
+   - `prototypes/extended-analytical-tools/` — extended plotting, dependency analysis, and extrema search.
