@@ -1,0 +1,129 @@
+{
+  "manifestVersion": "1.0",
+  "researchBaseline": "MMG 2.4.2 — Research Baseline",
+  "mathCoreVersion": "R2.1",
+  "applicationVersion": "2.4.0-r2.1",
+  "generationDate": "2026-12-17",
+  "scope": [
+    "src/math/*",
+    "src/developable/*",
+    "src/cutting/*"
+  ],
+  "fileCount": 28,
+  "aggregationAlgorithm": "sha256sum src/math/* src/developable/* src/cutting/* | sha256sum (SHA-256 over canonical lines '<sha256>  <path>\\n' in listed array order)",
+  "aggregateSha256": "a9a454f5033598a46f0b45c56478baefd1bfbeb75ecfb3d7997f0c7053c97087",
+  "files": [
+    {
+      "path": "src/math/canonicalState.ts",
+      "sha256": "1fc7b2cc389a927bd2c94de5941bf53b7a5211d29da244f16eff80cfbfaef1c7"
+    },
+    {
+      "path": "src/math/crossVerification.ts",
+      "sha256": "e0c4e70d6a680a2c84acc5763d866239866821799889336ebf4e25831d9d4890"
+    },
+    {
+      "path": "src/math/discreteGeometry.ts",
+      "sha256": "67d4330b9e7ea63be27bcd8e6e51131ef380108c78e4027f09f29d890b1a5260"
+    },
+    {
+      "path": "src/math/holonomy.ts",
+      "sha256": "df8d5fc9406184b751a15f4dc7d1d248437baa6e95f12f5c737d7b677c84daad"
+    },
+    {
+      "path": "src/math/inverseMap.ts",
+      "sha256": "4f2ebafe3125f55ce21977685e544de2ff6e528f4e5ddc9cc1f0eea3824624bc"
+    },
+    {
+      "path": "src/math/mesh.ts",
+      "sha256": "bca8dd02e0ad7b9734e75623c9e6e2eda119a302f5e5d338e9fd3a73e1b29ae8"
+    },
+    {
+      "path": "src/math/mobius.test.ts",
+      "sha256": "41d3f3304302d9827d508085ba6c50741bfa1c4732784524852b285dd439d7ad"
+    },
+    {
+      "path": "src/math/mobius.ts",
+      "sha256": "a54d869c345801a8273cbadbb363b85c1f7506d4fae552c9252d325d941f3e64"
+    },
+    {
+      "path": "src/math/mutation.test.ts",
+      "sha256": "6cada157671fc4b7283c5a7583946fc491eba9bfe5709b2b85c2d7ade95fceec"
+    },
+    {
+      "path": "src/math/presets.ts",
+      "sha256": "e43e3db3764de9cb9f0c2547b626d89e4d53bd6510f23957357e6a96c67e10ce"
+    },
+    {
+      "path": "src/math/quadrature.ts",
+      "sha256": "adc6a1604276082d9f1a35426928e86402df713f32afd84341c215c3687a736a"
+    },
+    {
+      "path": "src/math/r2_1.test.ts",
+      "sha256": "2f94cb8ddd6dfab53f89bacef2e6d4c3efea135efd8f284d442704e10896f8a0"
+    },
+    {
+      "path": "src/math/topology.test.ts",
+      "sha256": "d5cf5eb1f76a617db8f89062cb062d718fc00d45c0c2d5366f9ecfad560e6ac3"
+    },
+    {
+      "path": "src/math/topology.ts",
+      "sha256": "6063e540fcd105aeb5d05f1204f57c4e7debe323e63ed451f46ca862ada5471d"
+    },
+    {
+      "path": "src/math/verification.ts",
+      "sha256": "f6a8553175886722a9166e9483b22324a401d5d44c14d952d14f7aacca11ac1b"
+    },
+    {
+      "path": "src/developable/developable.test.ts",
+      "sha256": "bb53d2a0cc7d20cd56af3d29e8d89333f938ebd0b507883eac9f630c1e655ddb"
+    },
+    {
+      "path": "src/developable/frameIntegrator.ts",
+      "sha256": "f4ebf36be5de4379399cdb13343e5a673592c938621a29feebbded74bbace5d0"
+    },
+    {
+      "path": "src/developable/mesh.ts",
+      "sha256": "7c37a4f136308098b90127a149485bc39fe6dcea62e862b6045f17ac777e3755"
+    },
+    {
+      "path": "src/developable/presets.ts",
+      "sha256": "398ab0a385f321395a42ce5c221e6fd01258a63177efe31f19d21ffff134e363"
+    },
+    {
+      "path": "src/developable/profiles.ts",
+      "sha256": "68543454fd3e77ecc8a904c194180121a0bddcd486e01939c179ab2a7608a7be"
+    },
+    {
+      "path": "src/developable/surface.ts",
+      "sha256": "0625d81899bc3cd8bb148a0510a4352940a1635a2e0f4c34e731040b4632911c"
+    },
+    {
+      "path": "src/developable/types.ts",
+      "sha256": "0e9fb534c3f72dfc3987f26187f5683fa954a342a94533bce588d8289db2dcb5"
+    },
+    {
+      "path": "src/developable/verification.ts",
+      "sha256": "b94c27286cf28259ab678d931646a13ce51ed01241a1df8c082c8cd3c6cf5cd9"
+    },
+    {
+      "path": "src/cutting/chartAdapter.ts",
+      "sha256": "ea99862cf7c3e43b1a6c59b4d375d3d7da2e0d8ce993d42feb8a79e87c1eb26d"
+    },
+    {
+      "path": "src/cutting/materialIdentity.ts",
+      "sha256": "ef73cfec9f6a1dcf29df828d300f0d38e89c71f1958bae97a26acca1d07e9a5d"
+    },
+    {
+      "path": "src/cutting/seamGlue.ts",
+      "sha256": "446105fbd4bd2d32bae24e25c9f8fa71c5403d385546f4fdd9db7b055c16ad96"
+    },
+    {
+      "path": "src/cutting/testC1.ts",
+      "sha256": "805995512ac76ae207167e4e7602fc6f5a1da85ab7931137d119573171e996c2"
+    },
+    {
+      "path": "src/cutting/types.ts",
+      "sha256": "5e82ba67e5c5b890b040ee645c2a7236f35ced4e85453197805d1665f948b3c4"
+    }
+  ]
+}
