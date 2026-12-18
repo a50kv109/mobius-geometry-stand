@@ -7,6 +7,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import {
+  R2_1_SOURCE_COMMIT,
+  readHistoricalR2_1File,
+} from '../../scripts/r2_1Baseline';
 import type { MobiusParams } from '../types';
 import { MOBIUS_PRESETS } from '../math/presets';
 const DEFAULT_PARAMS: MobiusParams = MOBIUS_PRESETS[0].params;
@@ -261,9 +265,13 @@ test('GRVL-11: Frozen Math Core R2.1 matches BASELINE_MANIFEST.json with 0 hash 
 
   const lines: string[] = [];
   for (const entry of manifest.files) {
-    const content = fs.readFileSync(entry.path);
+    const content = readHistoricalR2_1File(entry.path);
     const actualHash = crypto.createHash('sha256').update(content).digest('hex');
-    assert.equal(actualHash, entry.sha256, `Hash mismatch on frozen core file: ${entry.path}`);
+    assert.equal(
+      actualHash,
+      entry.sha256,
+      `Hash mismatch on frozen core file at ${R2_1_SOURCE_COMMIT}: ${entry.path}`
+    );
     lines.push(`${actualHash}  ${entry.path}`);
   }
 

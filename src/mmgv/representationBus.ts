@@ -9,12 +9,13 @@ import {
   getCharacteristicLength,
   validateInputs,
 } from '../math/mobius';
-import { findPreimageSet, solveLocalInverseMap, wrapMobiusDomain } from '../math/inverseMap';
+import { findPreimageSet, solveLocalInverseMap, wrapSurfaceDomain } from '../math/inverseMap';
 import { buildConfigurationId, buildSemanticId } from '../math/canonicalState';
 import {
   inspectMeshTopology,
   validateGridParams,
 } from '../math/topology';
+import { createSurfaceTopologySpec } from '../math/topologyMode';
 import { canonicalizePoint } from '../cutting/materialIdentity';
 import type { MaterialAddress, SimplicialChart } from '../cutting/types';
 import {
@@ -793,7 +794,7 @@ export class GeometryRepresentationBus {
     }
 
     const outOfVRange = v < -1 - 1e-12 || v > 1 + 1e-12;
-    const wrapped = wrapMobiusDomain(u, v, params.n);
+    const wrapped = wrapSurfaceDomain(u, v, params.n);
     const posR3 = evaluateMobiusPosition(wrapped.u, wrapped.v, params);
     const matRes = this.resolveMaterialAddress({ u: wrapped.u, v: wrapped.v });
 
@@ -1037,7 +1038,7 @@ export class GeometryRepresentationBus {
     }
 
     const params = this.analytical.params;
-    const wrapped = wrapMobiusDomain(query.u, query.v, params.n);
+    const wrapped = wrapSurfaceDomain(query.u, query.v, params.n);
     const canonPoint = canonicalizePoint(wrapped.u, wrapped.v, params.n);
 
     const nu = params.nu;
@@ -1064,7 +1065,9 @@ export class GeometryRepresentationBus {
     const jRound = Math.round(vFrac);
     if (Math.abs(uFrac - iRound) <= eps && Math.abs(vFrac - jRound) <= eps) {
       const iCanon = iRound === nu ? 0 : iRound;
-      const jCanon = iRound === nu && params.n % 2 !== 0 ? nv - jRound : jRound;
+      const topology = createSurfaceTopologySpec(params.n);
+      const jCanon =
+        iRound === nu && topology.mode === 'mobius' ? nv - jRound : jRound;
       const cIdx = iCanon * stride + jCanon;
       const candidateNode = this.material.reference.nodeRefs[cIdx];
       if (candidateNode) {
@@ -2342,6 +2345,7 @@ export function createMobiusRepresentationBus(
   if (gridCheck.status !== 'OK') {
     throw new Error(`Invalid grid parameters for RepresentationBus: ${gridCheck.errors.join(' ')}`);
   }
+  const topology = createSurfaceTopologySpec(params.n);
 
   const bus = new GeometryRepresentationBus();
   bus.registerAnalyticalRepresentation(params);
@@ -2359,7 +2363,7 @@ export function createMobiusRepresentationBus(
   bus.registerMaterialRepresentation(ref, matReport);
   bus.registerSpatialRepresentation(
     spaReport,
-    ref.nodeRefs.map((_, idx) => asSpatialVertexId(`spatial-v::mobius::${idx}`))
+    ref.nodeRefs.map((_, idx) => asSpatialVertexId(`spatial-v::${topology.mode}::${idx}`))
   );
   bus.registerDiscreteMeshRepresentation(ref.nodeRefs.length, ref.faces, {
     meshVertexIds: ref.nodeRefs.map((n) => asMeshVertexId(n.materialNodeId)),
@@ -2391,6 +2395,7 @@ export function createSplitSeamMobiusRepresentationBus(
   const nu = params.nu;
   const nv = params.nv;
   const stride = nv + 1;
+  const topology = createSurfaceTopologySpec(params.n);
   const splitVertexCount = (nu + 1) * stride;
 
   const refPositions = new Float64Array(splitVertexCount * 3);
@@ -2415,15 +2420,16 @@ export function createSplitSeamMobiusRepresentationBus(
       refPositions[visIdx * 3 + 2] = pos.z;
 
       if (i === nu) {
-        // Отождествляем материальный узел (nu, j) с (0, nv - j) при нечётном n
-        const jMapped = params.n % 2 !== 0 ? nv - j : j;
-        nodeIds[visIdx] = `mesh-vertex::mobius::nu${nu}-nv${nv}::u0_v${jMapped}`;
+        const jMapped = topology.mode === 'mobius' ? nv - j : j;
+        nodeIds[visIdx] =
+          `mesh-vertex::${topology.mode}::nu${nu}-nv${nv}::u0_v${jMapped}`;
         sideTags[visIdx] = 'seam-u2pi';
         spatialPositions[visIdx * 3] = pos.x + openOffset.x;
         spatialPositions[visIdx * 3 + 1] = pos.y + openOffset.y;
         spatialPositions[visIdx * 3 + 2] = pos.z + openOffset.z;
       } else {
-        nodeIds[visIdx] = `mesh-vertex::mobius::nu${nu}-nv${nv}::u${i}_v${j}`;
+        nodeIds[visIdx] =
+          `mesh-vertex::${topology.mode}::nu${nu}-nv${nv}::u${i}_v${j}`;
         sideTags[visIdx] = i === 0 ? 'seam-u0' : 'interior';
         spatialPositions[visIdx * 3] = pos.x;
         spatialPositions[visIdx * 3 + 1] = pos.y;
@@ -2466,7 +2472,7 @@ export function createSplitSeamMobiusRepresentationBus(
   }
 
   const ref = buildMaterialReferenceFromMesh(refPositions, faces, {
-    modelId: `material-ref::mobius-split::n${params.n}::nu${nu}-nv${nv}`,
+    modelId: `material-ref::${topology.semanticId}::n${params.n}::nu${nu}-nv${nv}`,
     inputsOrigin: ['ANALYTICAL', 'MATERIAL', 'DISCRETE_MESH'],
     nodeIds,
     faceIds,

@@ -5,7 +5,11 @@
 
 import { ColorMapMode, MobiusParams } from '../types';
 import { computeLocalMetrics, evaluateMobiusPosition } from './mobius';
-import { buildGlueMap, GlueMap } from './topology';
+import {
+  buildGlueMapForTopology,
+  GlueMap,
+} from './topology';
+import { createSurfaceTopologySpec } from './topologyMode';
 
 export interface MeshGeometryData {
   vertices: Float32Array;
@@ -31,7 +35,8 @@ export function buildMobiusMeshGeometry(params: MobiusParams): MeshGeometryData 
   const nvRaw = Math.max(4, Math.floor(params.nv));
   const nv = nvRaw % 2 === 0 ? nvRaw : nvRaw + 1;
 
-  const glueMap = buildGlueMap(nu, nv, 'mobius');
+  const topology = createSurfaceTopologySpec(params.n);
+  const glueMap = buildGlueMapForTopology(nu, nv, topology);
   const numVertices = (nu + 1) * (nv + 1);
 
   const vertices = new Float32Array(numVertices * 3);

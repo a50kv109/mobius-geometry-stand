@@ -5,7 +5,11 @@
 
 import type { MobiusParams, Point3D } from '../types';
 import { evaluateMobiusPosition } from '../math/mobius';
-import { buildQuotientMesh, validateGridParams } from '../math/topology';
+import {
+  buildQuotientMeshForTopology,
+  validateGridParams,
+} from '../math/topology';
+import { createSurfaceTopologySpec } from '../math/topologyMode';
 import { computeDiscreteMeshGeometry, type DiscreteVertexFields } from '../math/discreteGeometry';
 import { canonicalizePoint } from '../cutting/materialIdentity';
 import type { MaterialAddress, SimplicialChart } from '../cutting/types';
@@ -501,7 +505,8 @@ export function buildMaterialReferenceFromMobiusParams(
     throw new Error(`Invalid grid parameters for MaterialReferenceModel: ${gridCheck.errors.join(' ')}`);
   }
 
-  const quotient = buildQuotientMesh(params.nu, params.nv, 'mobius');
+  const topology = createSurfaceTopologySpec(params.n);
+  const quotient = buildQuotientMeshForTopology(params.nu, params.nv, topology);
   const stride = params.nv + 1;
   const vertexCount = quotient.vertexCount;
   const positions = new Float64Array(vertexCount * 3);
@@ -541,7 +546,8 @@ export function buildMaterialReferenceFromMobiusParams(
   }
 
   const faceIds = quotient.faces.map(
-    ([a, b, c], f) => `mat-face::mobius-nu${params.nu}-nv${params.nv}::f${f}::${a}_${b}_${c}`
+    ([a, b, c], f) =>
+      `mat-face::${topology.mode}-nu${params.nu}-nv${params.nv}::f${f}::${a}_${b}_${c}`
   );
 
   // Центроиды треугольников в канонической области параметров (с учётом шва u=2pi при i=nu-1)
@@ -575,7 +581,7 @@ export function buildMaterialReferenceFromMobiusParams(
   }
 
   return buildMaterialReferenceFromMesh(positions, quotient.faces, {
-    modelId: `material-ref::mobius::n${params.n}::nu${params.nu}-nv${params.nv}`,
+    modelId: `material-ref::${topology.semanticId}::n${params.n}::nu${params.nu}-nv${params.nv}`,
     inputsOrigin: ['ANALYTICAL', 'MATERIAL', 'DISCRETE_MESH'],
     nodeIds: quotient.glueMap.meshVertexIds,
     faceIds,

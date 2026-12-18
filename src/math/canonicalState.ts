@@ -20,12 +20,13 @@ import {
   computeGaussLegendreBendingEnergy,
 } from './quadrature';
 import {
-  buildQuotientMesh,
+  buildQuotientMeshForTopology,
   inspectMeshTopology,
   validateGridParams,
 } from './topology';
 import { analyzeMobiusHolonomy } from './holonomy';
 import { crossVerifyDiscreteVsAnalytical } from './crossVerification';
+import { createSurfaceTopologySpec } from './topologyMode';
 
 /**
  * Exact round-trip canonical encoding for IEEE-754 numbers (PATCH-01):
@@ -44,10 +45,18 @@ function normalizeNumber(x: number): string {
  * Computes a stable SemanticId for the geometric entity itself (invariant to R, W, scale, mesh resolution).
  */
 export function buildSemanticId(params: MobiusParams): string {
-  if (params.n === 1 && params.twistOffset === 0) {
-    return 'mobius-stand::surface::classical-mobius-n1';
+  if (!Number.isInteger(params.n) || params.n < 1) {
+    return 'mobius-stand::surface::invalid-domain';
   }
-  return `mobius-stand::surface::experimental-mobius-n${normalizeNumber(params.n)}`;
+  if (params.n === 2 && params.topologyMode !== 'orientable-annulus') {
+    return 'mobius-stand::surface::invalid-domain';
+  }
+
+  const topology = createSurfaceTopologySpec(params.n, params.topologyMode);
+  if (params.n === 1 && params.twistOffset !== 0) {
+    return 'mobius-stand::surface::experimental-mobius-n1';
+  }
+  return topology.semanticId;
 }
 
 /**
@@ -130,6 +139,10 @@ export async function computeSha256Hex(payload: string): Promise<{
  */
 export function buildCanonicalState(params: MobiusParams): MobiusCanonicalState {
   const isExperimentalMode = params.n !== 1 || params.twistOffset !== 0;
+  const topology =
+    Number.isInteger(params.n) && params.n >= 1
+      ? createSurfaceTopologySpec(params.n, params.topologyMode)
+      : null;
 
   const semanticId = buildSemanticId(params);
   const configurationId = buildConfigurationId(params);
@@ -152,8 +165,8 @@ export function buildCanonicalState(params: MobiusParams): MobiusCanonicalState 
   let topologyConformance: MobiusCanonicalState['topologyConformance'] = 'PENDING';
   let topologySignature: MobiusCanonicalState['topologySignature'] = null;
 
-  if (gridCheck.status === 'OK') {
-    const qMesh = buildQuotientMesh(params.nu, params.nv, 'mobius');
+  if (gridCheck.status === 'OK' && topology) {
+    const qMesh = buildQuotientMeshForTopology(params.nu, params.nv, topology);
     const topo = inspectMeshTopology(qMesh.vertexCount, qMesh.faces);
     meshValidation = topo.meshValidation;
     meshErrors.push(...topo.errors);

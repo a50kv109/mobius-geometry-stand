@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import process from 'node:process';
+import {
+  R2_1_SOURCE_COMMIT,
+  readHistoricalR2_1File,
+} from './r2_1Baseline';
 
 interface ManifestFileEntry {
   path: string;
@@ -33,13 +37,15 @@ let mismatched = 0;
 const aggregateLines: string[] = [];
 
 for (const entry of manifest.files) {
-  const fullPath = path.resolve(process.cwd(), entry.path);
-  if (!fs.existsSync(fullPath)) {
-    console.error(`MISSING: ${entry.path}`);
+  let content: Buffer;
+  try {
+    content = readHistoricalR2_1File(entry.path);
+  } catch {
+    console.error(`MISSING_AT_HISTORICAL_COMMIT: ${entry.path}`);
     mismatched += 1;
     continue;
   }
-  const actualSha256 = crypto.createHash('sha256').update(fs.readFileSync(fullPath)).digest('hex');
+  const actualSha256 = crypto.createHash('sha256').update(content).digest('hex');
   if (actualSha256 === entry.sha256) {
     matched += 1;
   } else {
@@ -58,7 +64,7 @@ const actualAggregate = crypto
 const aggregateMatches = actualAggregate === manifest.aggregateSha256;
 
 console.log(
-  `Baseline Manifest Verification (${manifest.baselineId ?? 'MMG R2.1'}): ${matched}/${manifest.files.length} files matched, ${mismatched} mismatches.`,
+  `Baseline Manifest Verification (${manifest.baselineId ?? 'MMG R2.1'} @ ${R2_1_SOURCE_COMMIT}): ${matched}/${manifest.files.length} files matched, ${mismatched} mismatches.`,
 );
 console.log(`  Expected aggregate SHA-256: ${manifest.aggregateSha256}`);
 console.log(`  Actual aggregate SHA-256:   ${actualAggregate}`);

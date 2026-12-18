@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { SurfaceTopologyMode } from './math/topologyMode';
+
 export type EpistemicTag =
   | 'PROVEN'
   | 'VERIFIED-NUM'
@@ -57,6 +59,8 @@ export interface MobiusParams {
   scaleY: number;     // > 0
   scaleZ: number;     // > 0
   twistOffset: number; // Phase offset (0 in canonical MVP)
+  /** Explicit topology selection required for n=2 production runtime. */
+  topologyMode?: SurfaceTopologyMode;
 }
 
 export type ColorMapMode = 'gaussian' | 'mean' | 'u_param' | 'v_param' | 'wireframe';

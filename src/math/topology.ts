@@ -9,6 +9,10 @@ import {
   TopologyConformanceStatus,
   TopologySignature,
 } from '../types';
+import {
+  SurfaceTopologyMode,
+  SurfaceTopologySpec,
+} from './topologyMode';
 
 export type SeamTopologyKind = 'mobius' | 'cylinder';
 
@@ -16,6 +20,8 @@ export interface GlueMap {
   nu: number;
   nv: number;
   kind: SeamTopologyKind;
+  /** Mathematical surface class. Control cylinder remains distinct from orientable annulus. */
+  surfaceTopologyMode: SurfaceTopologyMode | 'control-cylinder';
   /** Invariant SemanticId of the topological quotient surface (independent of nu/nv) */
   surfaceSemanticId: string;
   visualVertexCount: number;
@@ -95,6 +101,7 @@ export function buildGlueMap(nu: number, nv: number, kind: SeamTopologyKind = 'm
     nu,
     nv,
     kind,
+    surfaceTopologyMode: kind === 'mobius' ? 'mobius' : 'control-cylinder',
     surfaceSemanticId:
       kind === 'mobius'
         ? 'mobius-stand::surface::classical-mobius-n1'
@@ -108,10 +115,51 @@ export function buildGlueMap(nu: number, nv: number, kind: SeamTopologyKind = 'm
 }
 
 /**
+ * Builds a GlueMap from the shared SurfaceTopologySpec.
+ */
+export function buildGlueMapForTopology(
+  nu: number,
+  nv: number,
+  topology: SurfaceTopologySpec
+): GlueMap {
+  const glueMap = buildGlueMap(nu, nv, topology.combinatorialKind);
+  const stride = nv + 1;
+  const meshVertexIds = glueMap.meshVertexIds.map((_, cIdx) => {
+    const i = Math.floor(cIdx / stride);
+    const j = cIdx % stride;
+    return `mesh-vertex::${topology.mode}::nu${nu}-nv${nv}::u${i}_v${j}`;
+  });
+
+  return {
+    ...glueMap,
+    surfaceTopologyMode: topology.mode,
+    surfaceSemanticId: topology.semanticId,
+    meshVertexIds,
+  };
+}
+
+/**
  * Builds the canonical quotient simplicial complex (vertices + triangles) via GlueMap.
  */
 export function buildQuotientMesh(nu: number, nv: number, kind: SeamTopologyKind = 'mobius'): QuotientMesh {
   const glueMap = buildGlueMap(nu, nv, kind);
+  return buildQuotientMeshFromGlueMap(glueMap);
+}
+
+/**
+ * Builds a quotient mesh from the shared SurfaceTopologySpec.
+ */
+export function buildQuotientMeshForTopology(
+  nu: number,
+  nv: number,
+  topology: SurfaceTopologySpec
+): QuotientMesh {
+  const glueMap = buildGlueMapForTopology(nu, nv, topology);
+  return buildQuotientMeshFromGlueMap(glueMap);
+}
+
+function buildQuotientMeshFromGlueMap(glueMap: GlueMap): QuotientMesh {
+  const { nu, nv } = glueMap;
   const stride = nv + 1;
   const faces: Array<[number, number, number]> = [];
 

@@ -1,0 +1,137 @@
+{
+  "manifestVersion": "1.0",
+  "architectureVersion": "stage-3a-n2-computational-core",
+  "sourceCommit": "40499de4934811c47b5932f0359c73accb1dc2ad",
+  "historicalBaselineManifest": "docs/research/BASELINE_MANIFEST.json",
+  "generationDate": "2026-12-18",
+  "scope": [
+    "src/math/topologyMode.ts",
+    "src/math/topology.ts",
+    "src/math/inverseMap.ts",
+    "src/math/holonomy.ts",
+    "src/math/canonicalState.ts",
+    "src/math/crossVerification.ts",
+    "src/math/mesh.ts",
+    "src/math/mobius.ts",
+    "src/math/n2.test.ts",
+    "src/types.ts",
+    "src/mmgv/*",
+    "src/cutting/chartAdapter.ts",
+    "src/cutting/materialIdentity.ts",
+    "scripts/*",
+    "src/grvl/grvl.test.ts"
+  ],
+  "fileCount": 27,
+  "aggregationAlgorithm": "sha256sum <files> | sha256sum (canonical lines '<sha256>  <path>\\n' in listed array order)",
+  "aggregateSha256": "a354cf5b5fe705ace8c010a810ee8437f046325ef655fe301d34ad00dfb800b1",
+  "files": [
+    {
+      "path": "package.json",
+      "sha256": "594242e99ae5e93f49f08ae1630a5d48f645f2a751cec85edf0d9b38c3d20df2"
+    },
+    {
+      "path": "scripts/r2_1Baseline.ts",
+      "sha256": "70e62a2a19f141058abbd331ef1849d7aeb1eb6a9daa3a125046f8ebe0297006"
+    },
+    {
+      "path": "scripts/verifyBaselineManifest.ts",
+      "sha256": "b6b20c6501135b687f76f7322e4527d1ecceecccf53eda7a5484a29894f4f06f"
+    },
+    {
+      "path": "scripts/verifyExtendedArchitectureManifest.ts",
+      "sha256": "d7cd39ed2e7f060bea50601c90e7ce022fd9452973cf93d4199c0ab18095c675"
+    },
+    {
+      "path": "src/cutting/chartAdapter.ts",
+      "sha256": "23cd08f815004564a422d2a945b118836bc2efe942a9ce4d4398f912ceb66eab"
+    },
+    {
+      "path": "src/cutting/materialIdentity.ts",
+      "sha256": "cd06854d05694e02e30be78e682fac848ee6f09a21e0c1efdddfe9947aea87fa"
+    },
+    {
+      "path": "src/grvl/grvl.test.ts",
+      "sha256": "1c951d409ca9c294b354a978045885905e32ce81cd9c1feac6e66b5a29c8285a"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "d7e7552a6e15aef80a0591fb0f0ddcee08baef840a6e39444c550aa9bb28b198"
+    },
+    {
+      "path": "src/math/canonicalState.ts",
+      "sha256": "a2912ea3352863142d3a412c6156d7ecbec7d78d443db500c8c1264d7b22e879"
+    },
+    {
+      "path": "src/math/crossVerification.ts",
+      "sha256": "c42cdfbfcedf10d91b14a22d018d5f8d5ca34c109e866b8cd2904ba922a083e7"
+    },
+    {
+      "path": "src/math/holonomy.ts",
+      "sha256": "b3151d9316f2f0cb89987e317a7246383cd419f20122d66b13cd1a57db1d608e"
+    },
+    {
+      "path": "src/math/inverseMap.ts",
+      "sha256": "78516b000f07c1c8860868107878b4f15ca6e35cd6eb87b560dfc7e1a30ffc81"
+    },
+    {
+      "path": "src/math/mesh.ts",
+      "sha256": "a03b01c382474f9c5773d008bfaea6514a9d9b7b541c81c5260b2f07067bda63"
+    },
+    {
+      "path": "src/math/mobius.ts",
+      "sha256": "f73aa3a9dd6a4b622f9e6e43218a1606f4ead74dbff330df8ccb307e7b88b07a"
+    },
+    {
+      "path": "src/math/n2.test.ts",
+      "sha256": "e70a027cc96437ac188e2f7a1d74cae55ab7e5117688ed014d25877796d53926"
+    },
+    {
+      "path": "src/math/topology.ts",
+      "sha256": "62430e0d517274ad3af88cebd871fcc29b7b04782b60a53610fb5bba2956b74e"
+    },
+    {
+      "path": "src/math/topologyMode.ts",
+      "sha256": "3114acd434ecde40aa5d75c47edc2ca0b3a38f4eea8c2ac7824096f8c81e58a7"
+    },
+    {
+      "path": "src/math/topologyMode.test.ts",
+      "sha256": "d6b024c2888ae98d5552cab94738eba3cba1ab86b0db9da4b4c5f852677b3b71"
+    },
+    {
+      "path": "src/mmgv/materialSpatialMetrics.ts",
+      "sha256": "cdeef873ba3a0a80a4e97ade231d64e0378e4f68de0750889c3b4923c2df1551"
+    },
+    {
+      "path": "src/mmgv/representationBus.ts",
+      "sha256": "88b49dac45a837fa20eef2986c72bc8a128b65ecf875da4c7a3b68160e5dd611"
+    },
+    {
+      "path": "src/mmgv/seamAudit.ts",
+      "sha256": "e606f1f234a7c19413df2f5ba544801f2994da79be98b012d0af0305c721e24a"
+    },
+    {
+      "path": "src/mmgv/visualGeometry.ts",
+      "sha256": "a6fc8d0031eefb557555f92600ae68d27e72159c4b5608b673fac96a3a2c5c05"
+    },
+    {
+      "path": "docs/research/BASELINE_MANIFEST.json",
+      "sha256": "492a2f8f03e10f3031ed5d7f787e1a4e7253a4c82800a318e3c61ae6524350d5"
+    },
+    {
+      "path": "docs/research/EVEN_N_SUPPORT_IMPLEMENTATION/STAGE_1_REPORT.md",
+      "sha256": "7b0c0b9037274b0ea35367f512da2004bfa8810d5a6534dea3cc4189462d1ea8"
+    },
+    {
+      "path": "docs/research/EVEN_N_SUPPORT_IMPLEMENTATION/STAGE_2_PRESTATE_REPORT.md",
+      "sha256": "00effdd0c0aed940ee777ca626e9c90ff4dbe67a26d0da10d21aa9615032dc6d"
+    },
+    {
+      "path": "docs/research/EVEN_N_SUPPORT_IMPLEMENTATION/STAGE_2_REPORT.md",
+      "sha256": "ae8f4b4cd4b19e3aa726b752b9b33476de1786cdf1a27bec0c4f11215d4b2fc3"
+    },
+    {
+      "path": "docs/research/EVEN_N_SUPPORT_IMPLEMENTATION/STAGE_3A_PRESTATE_REPORT.md",
+      "sha256": "fe4a3f821707e038a709e72962f6f7f3ed318fccf45fedfa61fa4527a98ed37e"
+    }
+  ]
+}

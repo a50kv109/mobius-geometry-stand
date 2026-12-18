@@ -4,7 +4,7 @@
  */
 
 import { CanonicalMaterialPoint, MaterialAddress, SimplicialChart } from './types';
-import { wrapMobiusDomain } from '../math/inverseMap';
+import { wrapSurfaceDomain } from '../math/inverseMap';
 
 /**
  * Quantization factor strictly for candidate bucket lookup heuristics (not strict identity).
@@ -17,10 +17,10 @@ export function quantizeCandidate(val: number): number {
 
 /**
  * Robustly canonicalizes (u, v) into a canonical representative in [0, 2pi) x [-1, 1]
- * using wrapMobiusDomain, separating candidate bucket lookup from strict exact identity.
+ * using the shared topology-specific domain wrapper, separating candidate bucket lookup from strict exact identity.
  */
 export function canonicalizePoint(u: number, v: number, n = 1): CanonicalMaterialPoint {
-  const wrapped = wrapMobiusDomain(u, v, n);
+  const wrapped = wrapSurfaceDomain(u, v, n);
   let uExact = wrapped.u;
   let vExact = wrapped.v;
   const twoPi = 2 * Math.PI;

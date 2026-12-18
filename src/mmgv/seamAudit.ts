@@ -5,7 +5,11 @@
 
 import type { MobiusParams, Point3D } from '../types';
 import { getCharacteristicLength } from '../math/mobius';
-import { buildGlueMap, type GlueMap } from '../math/topology';
+import {
+  buildGlueMapForTopology,
+  type GlueMap,
+} from '../math/topology';
+import { createSurfaceTopologySpec } from '../math/topologyMode';
 import { createMobiusSurfaceEvaluator, type SeamGluingSpec } from '../math/holonomy';
 import { canonicalizePoint, isSameMaterialPoint } from '../cutting/materialIdentity';
 import { MobiusSeamGlueTable } from '../cutting/seamGlue';
@@ -223,9 +227,10 @@ export function buildMobiusSeamGlueTableFromBus(
     throw new Error('Cannot build MobiusSeamGlueTable without ANALYTICAL representation in bus.');
   }
   const params = analytical.params;
-  const isOddTwist = Math.abs(params.n % 2) === 1;
-  const resolvedGlue = glueMap ?? buildGlueMap(params.nu, params.nv, isOddTwist ? 'mobius' : 'cylinder');
-  const seamSign: 1 | -1 = isOddTwist ? -1 : 1;
+  const topology = createSurfaceTopologySpec(params.n);
+  const resolvedGlue =
+    glueMap ?? buildGlueMapForTopology(params.nu, params.nv, topology);
+  const seamSign = topology.vGlueJacobianSign;
   const table = new MobiusSeamGlueTable(2 * Math.PI, 1.0, seamSign);
 
   for (const sp of resolvedGlue.seamPairs) {
@@ -425,9 +430,10 @@ export function auditMobiusSeam(input: SeamAuditInput): SeamAuditReport {
   }
 
   const params = analytical.params;
-  const isOddTwist = Math.abs(params.n % 2) === 1;
+  const topology = createSurfaceTopologySpec(params.n);
   const glueMap =
-    input.glueMap ?? buildGlueMap(params.nu, params.nv, isOddTwist ? 'mobius' : 'cylinder');
+    input.glueMap ??
+    buildGlueMapForTopology(params.nu, params.nv, topology);
   const seamGluing =
     input.seamGluing ?? createMobiusSurfaceEvaluator(params).seamGluing;
 

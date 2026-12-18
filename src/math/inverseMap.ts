@@ -5,6 +5,7 @@
 
 import { MobiusParams, Point2D, Point3D, PreimageSearchStatus } from '../types';
 import { evaluateMobiusDerivatives, evaluateMobiusPosition, getCharacteristicLength } from './mobius';
+import { createSurfaceTopologySpec } from './topologyMode';
 
 export interface InverseProjectionResult {
   point2D: Point2D;
@@ -26,32 +27,36 @@ export interface PreimageSearchResult {
 }
 
 /**
- * Wraps (u, v) across the Möbius antiperiodic seam (u, v) ~ (u ± 2pi, -v)
+ * Wraps (u, v) across the topology-specific seam
  * so that u stays strictly inside [0, 2pi) and v stays clamped to [-1, 1].
  */
-export function wrapMobiusDomain(u: number, v: number, n = 1): { u: number; v: number; wraps: number } {
+export function wrapSurfaceDomain(u: number, v: number, n = 1): { u: number; v: number; wraps: number } {
   let uWrapped = u;
   let vWrapped = v;
   let wraps = 0;
   const twoPi = 2 * Math.PI;
+  const topology = createSurfaceTopologySpec(n);
 
   while (uWrapped < 0) {
     uWrapped += twoPi;
-    if (n % 2 !== 0) {
-      vWrapped = -vWrapped;
-    }
+    vWrapped = topology.mapV(vWrapped);
     wraps++;
   }
   while (uWrapped >= twoPi) {
     uWrapped -= twoPi;
-    if (n % 2 !== 0) {
-      vWrapped = -vWrapped;
-    }
+    vWrapped = topology.mapV(vWrapped);
     wraps++;
   }
 
   vWrapped = Math.max(-1, Math.min(1, vWrapped));
   return { u: uWrapped, v: vWrapped, wraps };
+}
+
+/**
+ * Legacy alias retained for existing callers.
+ */
+export function wrapMobiusDomain(u: number, v: number, n = 1): { u: number; v: number; wraps: number } {
+  return wrapSurfaceDomain(u, v, n);
 }
 
 /**
@@ -65,7 +70,7 @@ export function solveLocalInverseMap(
   params: MobiusParams,
   maxIterations = 25
 ): InverseProjectionResult {
-  let { u, v } = wrapMobiusDomain(seed.u, seed.v, params.n);
+  let { u, v } = wrapSurfaceDomain(seed.u, seed.v, params.n);
   let totalWraps = 0;
   const L_char = getCharacteristicLength(params);
   const convergenceTol = 1e-12 * L_char;
@@ -141,7 +146,7 @@ export function solveLocalInverseMap(
     let accepted = false;
 
     for (let ls = 0; ls < 8; ls++) {
-      const wrapped = wrapMobiusDomain(u + alpha * du, v + alpha * dv, params.n);
+      const wrapped = wrapSurfaceDomain(u + alpha * du, v + alpha * dv, params.n);
       const candPos = evaluateMobiusPosition(wrapped.u, wrapped.v, params);
       const candRes = Math.hypot(
         candPos.x - target.x,
@@ -209,6 +214,7 @@ export function findPreimageSet(
   const distinctRoots: InverseProjectionResult[] = [];
   const seedsEvaluated = Math.max(0, uSeeds) * Math.max(0, vSeeds);
   let solverFailures = 0;
+  const topology = createSurfaceTopologySpec(params.n);
 
   for (let i = 0; i < uSeeds; i++) {
     const uSeed = ((i + 0.5) / uSeeds) * 2 * Math.PI;
@@ -230,11 +236,11 @@ export function findPreimageSet(
 
         const seamDist1 = Math.hypot(
           existing.point2D.u - (res.point2D.u + 2 * Math.PI),
-          existing.point2D.v + res.point2D.v
+          existing.point2D.v - topology.mapV(res.point2D.v)
         );
         const seamDist2 = Math.hypot(
           existing.point2D.u + 2 * Math.PI - res.point2D.u,
-          existing.point2D.v + res.point2D.v
+          existing.point2D.v - topology.mapV(res.point2D.v)
         );
         return seamDist1 < 1e-4 || seamDist2 < 1e-4;
       });

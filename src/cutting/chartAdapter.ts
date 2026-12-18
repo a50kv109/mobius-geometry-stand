@@ -5,7 +5,8 @@
 
 import { MobiusParams, Point3D } from '../types';
 import { evaluateMobiusPosition, getCharacteristicLength } from '../math/mobius';
-import { wrapMobiusDomain } from '../math/inverseMap';
+import { wrapSurfaceDomain } from '../math/inverseMap';
+import { createSurfaceTopologySpec } from '../math/topologyMode';
 
 export interface ChartSurfaceAdapter {
   label: string;
@@ -18,14 +19,17 @@ export interface ChartSurfaceAdapter {
 }
 
 export function createMobiusChartAdapter(params: MobiusParams): ChartSurfaceAdapter {
-  const seamSign = params.n % 2 !== 0 ? -1 : 1;
+  const topology = createSurfaceTopologySpec(params.n);
   return {
-    label: `MobiusChart(n=${params.n})`,
+    label:
+      topology.mode === 'mobius'
+        ? `MobiusChart(n=${params.n})`
+        : `OrientableAnnulusChart(n=${params.n})`,
     uMax: 2 * Math.PI,
     vMax: 1.0,
-    seamSign,
+    seamSign: topology.vGlueJacobianSign,
     evaluatePosition: (u: number, v: number, p: MobiusParams) => evaluateMobiusPosition(u, v, p),
-    wrapDomain: (u: number, v: number, n: number) => wrapMobiusDomain(u, v, n),
+    wrapDomain: (u: number, v: number, n: number) => wrapSurfaceDomain(u, v, n),
     getCharacteristicLength: (p: MobiusParams) => getCharacteristicLength(p),
   };
 }

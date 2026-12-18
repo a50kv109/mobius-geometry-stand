@@ -14,7 +14,8 @@
     "test:e01": "tsx --test src/grvl/experiments/E01ParityExperiment.test.ts",
     "test:golden": "tsx scripts/runGoldenTests.ts",
     "run:e01": "tsx src/grvl/experiments/E01ParityExperiment.ts",
-    "verify:baseline": "tsx scripts/verifyBaselineManifest.ts"
+    "verify:baseline": "tsx scripts/verifyBaselineManifest.ts",
+    "verify:extended": "tsx scripts/verifyExtendedArchitectureManifest.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -13,6 +13,7 @@ import {
   NumericalConditionStatus,
   QuadratureEnergySummary,
 } from '../types';
+import { createSurfaceTopologySpec } from './topologyMode';
 
 export const CRITICAL_RATIO_TOLERANCE = 1e-6;
 export const ILL_CONDITIONED_KAPPA_THRESHOLD = 1e10;
@@ -49,8 +50,19 @@ export function validateInputs(params: MobiusParams): {
   if (params.scaleX <= 0 || params.scaleY <= 0 || params.scaleZ <= 0) {
     errors.push('Scale factors scaleX, scaleY, scaleZ must all be > 0.');
   }
-  if (!Number.isInteger(params.n) || params.n < 1 || params.n % 2 === 0) {
-    errors.push('Half-twist count n must be a positive odd integer.');
+  if (!Number.isInteger(params.n) || params.n < 1) {
+    errors.push('Half-twist count n must be a positive integer.');
+  } else if (params.n === 2) {
+    if (params.topologyMode !== 'orientable-annulus') {
+      errors.push('n=2 requires topologyMode="orientable-annulus".');
+    }
+  } else if (params.n % 2 === 0) {
+    errors.push('Only n=2 is supported in orientable-annulus production runtime.');
+  } else if (
+    params.topologyMode !== undefined &&
+    params.topologyMode !== 'mobius'
+  ) {
+    errors.push('Odd n requires topologyMode="mobius" or no explicit topologyMode.');
   }
 
   return {
@@ -286,13 +298,23 @@ export function classifyGeometryState(params: MobiusParams, hasRegularityLoss = 
     scaleZ <= 0 ||
     !Number.isInteger(n) ||
     n < 1 ||
-    n % 2 === 0
+    (n === 2 && params.topologyMode !== 'orientable-annulus') ||
+    (n !== 2 && n % 2 === 0) ||
+    (params.topologyMode !== undefined &&
+      params.topologyMode !== (n % 2 === 0 ? 'orientable-annulus' : 'mobius'))
   ) {
     return 'NOT_EVALUATED';
   }
 
   if (hasRegularityLoss) {
     return 'DEGENERATE';
+  }
+
+  if (n === 2) {
+    const ratio = W / R;
+    if (ratio < 2.0) return 'VALID';
+    if (Math.abs(ratio - 2.0) <= CRITICAL_RATIO_TOLERANCE) return 'AXIS_TOUCH';
+    return 'SELF_INTERSECTING';
   }
 
   if (n === 1 && twistOffset === 0) {
@@ -322,6 +344,7 @@ export function computeGlobalStats(
   stats: GlobalGeometryStats;
   numericalCondition: NumericalConditionStatus;
 } {
+  const topology = createSurfaceTopologySpec(params.n, params.topologyMode);
   const hasValidGrid =
     Number.isInteger(params.nu) &&
     params.nu >= 16 &&
@@ -335,7 +358,7 @@ export function computeGlobalStats(
     for (let j = 0; j < seamSamples; j++) {
       const v = -1 + (2 * j) / (seamSamples - 1);
       const p0 = evaluateMobiusPosition(0, v, params);
-      const p2pi = evaluateMobiusPosition(2 * Math.PI, -v, params);
+      const p2pi = evaluateMobiusPosition(2 * Math.PI, topology.mapV(v), params);
       const dist = Math.hypot(p0.x - p2pi.x, p0.y - p2pi.y, p0.z - p2pi.z);
       if (dist > seamMaxResidual) seamMaxResidual = dist;
     }
@@ -422,7 +445,7 @@ export function computeGlobalStats(
   for (let j = 0; j < seamSamples; j++) {
     const v = -1 + (2 * j) / (seamSamples - 1);
     const p0 = evaluateMobiusPosition(0, v, params);
-    const p2pi = evaluateMobiusPosition(2 * Math.PI, -v, params);
+    const p2pi = evaluateMobiusPosition(2 * Math.PI, topology.mapV(v), params);
     const dist = Math.hypot(p0.x - p2pi.x, p0.y - p2pi.y, p0.z - p2pi.z);
     if (dist > seamMaxResidual) seamMaxResidual = dist;
   }

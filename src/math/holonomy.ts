@@ -10,6 +10,7 @@ import {
   Point3D,
 } from '../types';
 import { computeLocalMetrics } from './mobius';
+import { createSurfaceTopologySpec } from './topologyMode';
 
 export interface SurfacePointSample {
   pos: Point3D;
@@ -93,9 +94,12 @@ function rotateMinimalNormal(v: Point3D, nPrev: Point3D, nNext: Point3D): Point3
  * Wraps any parametric Mobius configuration into a generic ParametricSurface3D evaluator.
  */
 export function createMobiusSurfaceEvaluator(params: MobiusParams): ParametricSurface3D {
-  const isOddTwist = Math.abs(params.n % 2) === 1;
+  const topology = createSurfaceTopologySpec(params.n);
   return {
-    label: `Mobius(n=${params.n})`,
+    label:
+      topology.mode === 'mobius'
+        ? `Mobius(n=${params.n})`
+        : `OrientableAnnulus(n=${params.n})`,
     evaluate: (u: number, v: number): SurfacePointSample => {
       const m = computeLocalMetrics(u, v, params);
       return {
@@ -107,8 +111,8 @@ export function createMobiusSurfaceEvaluator(params: MobiusParams): ParametricSu
       };
     },
     seamGluing: {
-      mapV: (v: number) => (isOddTwist ? -v : v),
-      vGlueJacobianSign: isOddTwist ? -1 : 1,
+      mapV: topology.mapV,
+      vGlueJacobianSign: topology.vGlueJacobianSign,
     },
   };
 }

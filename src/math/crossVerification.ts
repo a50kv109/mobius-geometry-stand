@@ -24,7 +24,11 @@ import {
   validateInputs,
 } from './mobius';
 import { computeGaussLegendreArea } from './quadrature';
-import { buildQuotientMesh, validateGridParams } from './topology';
+import {
+  buildQuotientMeshForTopology,
+  validateGridParams,
+} from './topology';
+import { createSurfaceTopologySpec } from './topologyMode';
 
 export interface CrossVerificationBundle {
   discrete: DiscreteMeshGeometrySummary;
@@ -84,7 +88,8 @@ export function crossVerifyDiscreteVsAnalytical(
     };
   }
 
-  const quotient = buildQuotientMesh(nu, nv, 'mobius');
+  const topology = createSurfaceTopologySpec(params.n, params.topologyMode);
+  const quotient = buildQuotientMeshForTopology(nu, nv, topology);
   const stride = nv + 1;
   const canonicalCount = quotient.vertexCount;
   // Use full IEEE-754 Float64 coordinates so fine-grid curvature/area checks avoid WebGL Float32 rounding noise

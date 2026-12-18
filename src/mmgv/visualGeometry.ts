@@ -6,6 +6,7 @@
 import type { MobiusParams, Point3D } from '../types';
 import { computeLocalMetrics, evaluateMobiusPosition } from '../math/mobius';
 import { validateGridParams } from '../math/topology';
+import { createSurfaceTopologySpec } from '../math/topologyMode';
 import {
   asMaterialFaceId,
   type MaterialFaceId,
@@ -380,8 +381,13 @@ function computeTriangleUVs(
   ];
 }
 
-function isSeamMaterialNodeId(nodeId: string, nu: number, nv: number): boolean {
-  return nodeId.startsWith(`mesh-vertex::mobius::nu${nu}-nv${nv}::u0_v`);
+function isSeamMaterialNodeId(
+  nodeId: string,
+  nu: number,
+  nv: number,
+  topologyMode: 'mobius' | 'orientable-annulus'
+): boolean {
+  return nodeId.startsWith(`mesh-vertex::${topologyMode}::nu${nu}-nv${nv}::u0_v`);
 }
 
 export function buildVisualGeometryBundle(
@@ -392,6 +398,7 @@ export function buildVisualGeometryBundle(
   if (gridCheck.status !== 'OK') {
     throw new Error(`Invalid grid parameters for VisualGeometryBundle: ${gridCheck.errors.join(' ')}`);
   }
+  const topology = createSurfaceTopologySpec(params.n);
 
   let bus: GeometryRepresentationBus;
   let seamAudit: SeamAuditReport;
@@ -544,8 +551,8 @@ export function buildVisualGeometryBundle(
     const matA = material.reference.nodeRefs[va]?.materialNodeId ?? '';
     const matB = material.reference.nodeRefs[vb]?.materialNodeId ?? '';
     const isSeamEdge =
-      isSeamMaterialNodeId(matA, params.nu, params.nv) &&
-      isSeamMaterialNodeId(matB, params.nu, params.nv);
+      isSeamMaterialNodeId(matA, params.nu, params.nv, topology.mode) &&
+      isSeamMaterialNodeId(matB, params.nu, params.nv, topology.mode);
 
     const a3 = va * 3;
     const b3 = vb * 3;
