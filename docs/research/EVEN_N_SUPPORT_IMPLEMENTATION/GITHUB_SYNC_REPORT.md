@@ -59,7 +59,15 @@ Historical R2.1 baseline:
 Extended Architecture Manifest:
 
 - aggregate:
-  `a354cf5b5fe705ace8c010a810ee8437f046325ef655fe301d34ad00dfb800b1`.
+  `f8a4ca2b554f5df2d0471d32919e3ebcf20e42cfbe313986d94890b4e57790a7`.
+
+Post-publication correction:
+
+- A final verification after report whitespace normalization found
+  four report SHA-256 mismatches in the previously published manifest.
+- The manifest was corrected with current report hashes.
+- The corrected aggregate is
+  `f8a4ca2b554f5df2d0471d32919e3ebcf20e42cfbe313986d94890b4e57790a7`.
 
 ## 4. Проверка режима n=1, n=2 и n=4
 
